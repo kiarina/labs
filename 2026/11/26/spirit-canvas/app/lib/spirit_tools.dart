@@ -403,6 +403,38 @@ final List<Map<String, dynamic>> kCanvasTools = [
     },
   },
   {
+    'name': 'chat_canvas',
+    'description':
+        'In chat mode: put a canvas into the chat, at the bottom of the '
+        'history, for something richer than text (choices, a form, a small '
+        'game, a picture, your body). action post: a new, empty canvas '
+        '(title, aspect = width / height, default 1.78); then build it with '
+        'the canvas_* tools as usual (its size comes back). It is live only '
+        'while it is the last thing: when anyone writes next (or you post '
+        'another, or end it), it ends and stays in the history as a card '
+        'with its title, what the user did and a faded picture, and you get '
+        'a <chat_canvas ended> tag. action result: set the card\'s line for '
+        'what the user did (e.g. "B を選んだ"); a script or `on` can keep it '
+        'in the state key result instead (sg.set("result", ...)), so a choice '
+        'handled on the canvas still says what was chosen; without either '
+        'the card lists the events. action end: end it now (result '
+        'optional).',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'action': {
+          'type': 'string',
+          'enum': ['post', 'result', 'end'],
+        },
+        'title': {'type': 'string'},
+        'aspect': {'type': 'number'},
+        'result': {'type': 'string'},
+      },
+      'required': ['action'],
+      'additionalProperties': false,
+    },
+  },
+  {
     'name': 'canvas_media',
     'description':
         'List the media files you can show (image, video, audio, vrm, vrma, '
@@ -605,7 +637,7 @@ Keep yourself for what needs you: understanding the user, deciding what comes ne
 
 What the user does on the canvas comes back to you as <canvas_event .../> tags (press, choose, submit, tap, ended). If nothing on the canvas handles it, it wakes you now. If `on` or a script handled it, it is delivered later, with the next message, marked handled. Notes from scripts and timelines come as <canvas_notice> tags. Answer like any other message: change the canvas and/or reply; for an event that was already handled, you need not say anything unless it is worth it.
 
-In chat mode the canvas is hidden; use it only if the user asks for something visual (it will be there when they switch).
+In chat mode the full canvas is hidden. When a reply needs more than text (a choice to make, a form, a small game, something to see), put a canvas into the chat with chat_canvas and build it there; it is live only until someone writes next, so make it for this moment, not to keep. Keep your text reply short beside it.
 
 Only use media names from canvas_media (or https URLs you are sure exist). Do not invent file names.
 ''';

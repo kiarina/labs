@@ -9,10 +9,14 @@ import 'rpc_client.dart';
 
 /// One entry of the conversation, as the chat history shows it.
 class ChatEntry {
-  ChatEntry(this.role, this.text, {this.tool, this.mode});
+  ChatEntry(this.role, this.text, {this.tool, this.mode, this.card});
 
-  /// `user`, `spirit`, `tool`, `event` or `error`.
+  /// `user`, `spirit`, `tool`, `event`, `error`, or `canvas` (a canvas that
+  /// was in the chat and ended: [card]).
   final String role;
+
+  /// For `canvas`: title, result, and the last picture (png, base64).
+  final ({String title, String result, String? png})? card;
   String text;
 
   /// For `tool`: the tool's name.
@@ -187,6 +191,13 @@ class Spirit extends ChangeNotifier {
       }),
     );
     return out.path;
+  }
+
+  /// Adds an entry the app made itself (an ended chat canvas; a line a
+  /// script put in the history without the model).
+  void addEntry(ChatEntry e) {
+    entries.add(e..done = true);
+    notifyListeners();
   }
 
   /// Sends the user's text (or canvas events): a new turn, or steered into

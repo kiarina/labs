@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Run the built canvas app (MODEL, EFFORT, CONTROL_PORT, START_MODE, VRM_PATH, VRM_DIR, VRMA_DIR optional)"
+#MISE description="Run the built canvas app (MODEL, EFFORT, CONTROL_PORT, START_MODE, VRM_PATH, VRM_DIR, VRMA_DIR, NO_SPIRIT optional)"
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 lab="$(pwd)"
@@ -19,4 +19,5 @@ EFFORT="${EFFORT:-}" \
 CONTROL_PORT="${CONTROL_PORT:-0}" \
 ABBREVIATE_VIEW="${ABBREVIATE_VIEW:-1}" \
 START_MODE="${START_MODE:-canvas}" \
+NO_SPIRIT="${NO_SPIRIT:-}" \
   exec "$app"

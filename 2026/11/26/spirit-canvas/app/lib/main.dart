@@ -86,6 +86,12 @@ class HomePageState extends State<HomePage> {
   /// `chat` or `canvas`.
   String mode = env('START_MODE', 'canvas');
 
+  /// The canvas the spirit put in the chat (`chat_canvas`), while it is
+  /// live: shown under the history until someone writes, then it ends and
+  /// leaves a card (its title, what the user did, its last picture).
+  ChatCanvas? chatCanvas;
+  final _canvasHost = GlobalKey();
+
   /// The spirit's latest words, shown over the canvas while they stream in
   /// and for a while after ([_captionHold]); a touch on the canvas hides them.
   ChatEntry? caption;
@@ -136,6 +142,8 @@ class HomePageState extends State<HomePage> {
     final model = env('MODEL');
     final effort = env('EFFORT');
     try {
+      // NO_SPIRIT=1: the lab's scripts drive it alone (no model is woken).
+      if (env('NO_SPIRIT') == '1') throw StateError('NO_SPIRIT');
       await spirit.start(
         model: model.isEmpty ? null : model,
         effort: effort.isEmpty ? null : effort,
@@ -163,6 +171,10 @@ class HomePageState extends State<HomePage> {
   void _spiritChanged() {
     if (!mounted) return;
     setState(() {});
+    _toBottom();
+  }
+
+  void _toBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
@@ -180,9 +192,95 @@ class HomePageState extends State<HomePage> {
     return spirit.send(text, role: role, mode: mode);
   }
 
-  Future<void> sendUser(String text) async {
+  Future<void> sendUser(String text, {bool dry = false}) async {
     if (text.trim().isEmpty) return;
+    // Writing moves the chat on: the canvas in it ends.
+    await endChatCanvas(reason: 'the user wrote');
+    if (dry) {
+      // For the lab's scripts: in the history, but not to the model.
+      spirit.addEntry(ChatEntry('user', text, mode: mode));
+      return;
+    }
     await _send([text], role: 'user');
+  }
+
+  /// Puts a new, empty canvas at the bottom of the chat (ending one that was
+  /// there).
+  Future<ToolOutcome> postChatCanvas(Map<String, dynamic> a) async {
+    if (mode != 'chat') {
+      return ToolOutcome(
+        'the user is in canvas mode: draw on the canvas itself',
+        ok: false,
+      );
+    }
+    await endChatCanvas(reason: 'you put a new one');
+    _clearCanvas();
+    setState(() {
+      chatCanvas = ChatCanvas(
+        title: a['title'] as String? ?? '',
+        aspect: ((a['aspect'] as num?)?.toDouble() ?? 16 / 9).clamp(0.5, 3.0),
+      );
+    });
+    _toBottom();
+    // Let it take its place and size in the chat; that size change is the
+    // spirit's own doing, not news to wake it with.
+    await nextFrame();
+    await nextFrame();
+    _resizeTimer?.cancel();
+    _resizeFrom = null;
+    return ToolOutcome(
+      'ok: a ${canvas.size.width.round()}x${canvas.size.height.round()} canvas '
+      'at the bottom of the chat; build it with canvas_put. It ends when '
+      'anyone writes next.',
+    );
+  }
+
+  /// Ends the chat's canvas: keeps its picture and what the user did as a
+  /// card in the history, clears the canvas, and tells the spirit with the
+  /// next message.
+  Future<void> endChatCanvas({required String reason, String? result}) async {
+    final c = chatCanvas;
+    if (c == null) return;
+    // Scrolled away, it is not drawn and gives no picture: the chat goes to
+    // the bottom anyway as the next line comes.
+    _toBottom();
+    await nextFrame();
+    await nextFrame();
+    final png = (await captureCanvasWithWeb(
+      canvasKey,
+      canvas,
+      pixelRatio: 0.6,
+      frontKey: canvasFrontKey,
+    )).png;
+    // The spirit's line, a line a script or `on` kept in the state, or
+    // the events.
+    final kept = canvas.state['result'];
+    final done =
+        result ??
+        c.result ??
+        (kept is String && kept.isNotEmpty ? kept : c.summary());
+    _clearCanvas();
+    setState(() => chatCanvas = null);
+    spirit.addEntry(
+      ChatEntry(
+        'canvas',
+        c.title,
+        card: (title: c.title, result: done, png: png),
+      ),
+    );
+    behaviors.notice(
+      '<chat_canvas ended="${_attr(c.title)}" reason="$reason" '
+      'result="${_attr(done)}"/>',
+    );
+  }
+
+  void _clearCanvas() {
+    unawaited(sounds.stopAll());
+    speech.stop();
+    behaviors.reset();
+    canvas.state.clear();
+    canvas.clear();
+    canvas.setDesign(null);
   }
 
   Size? _resizeFrom;
@@ -239,6 +337,7 @@ class HomePageState extends State<HomePage> {
 
   void _onCanvasEvent(CanvasEvent e, {bool? wake, String? laterReason}) {
     hideCaption();
+    if (e.kind != 'spoken') chatCanvas?.events.add(e);
     // The element's own actions and the scripts' handlers run here, at once.
     var decided = behaviors.handleEvent(e);
     // A line said to its end is news, not a call: told later unless
@@ -481,6 +580,28 @@ class HomePageState extends State<HomePage> {
         return ToolOutcome(
           await WebHost.instance.eval(a['id'] as String, a['js'] as String),
         );
+      case 'chat_canvas':
+        switch (a['action'] as String? ?? 'post') {
+          case 'post':
+            return postChatCanvas(a);
+          case 'result':
+            final c = chatCanvas;
+            if (c == null) {
+              return ToolOutcome('no canvas in the chat', ok: false);
+            }
+            c.result = a['result'] as String?;
+            return ToolOutcome('ok');
+          case 'end':
+            if (chatCanvas == null) {
+              return ToolOutcome('no canvas in the chat', ok: false);
+            }
+            await endChatCanvas(
+              reason: 'you ended it',
+              result: a['result'] as String?,
+            );
+            return ToolOutcome('ok: ended');
+        }
+        return ToolOutcome('unknown action', ok: false);
       case 'canvas_media':
         return ToolOutcome(
           jsonEncode({
@@ -639,6 +760,13 @@ class HomePageState extends State<HomePage> {
 
   void setMode(String m) => setState(() => mode = m);
 
+  bool scrollHistory(String to) {
+    if (!_scroll.hasClients) return false;
+    final p = _scroll.position;
+    _scroll.jumpTo(to == 'top' ? p.minScrollExtent : p.maxScrollExtent);
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -650,22 +778,16 @@ class HomePageState extends State<HomePage> {
               child: Stack(
                 children: [
                   // The canvas stays mounted (and drawn) in chat mode, so the
-                  // spirit can still look at it and media keep their state.
-                  Positioned.fill(
-                    child: Container(
-                      color: Colors.black,
-                      alignment: Alignment.center,
-                      // Any touch on the canvas hides the caption.
-                      child: Listener(
-                        onPointerDown: (_) => hideCaption(),
-                        child: CanvasView(
-                          controller: canvas,
-                          boundaryKey: canvasKey,
-                          frontKey: canvasFrontKey,
-                        ),
+                  // spirit can still look at it and media keep their state;
+                  // with a canvas in the chat, it moves there (same state).
+                  if (mode != 'chat' || chatCanvas == null)
+                    Positioned.fill(
+                      child: Container(
+                        color: Colors.black,
+                        alignment: Alignment.center,
+                        child: _canvasView(),
                       ),
                     ),
-                  ),
                   if (mode == 'canvas' &&
                       caption != null &&
                       caption!.text.isNotEmpty)
@@ -701,6 +823,19 @@ class HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  Widget _canvasView() => KeyedSubtree(
+    key: _canvasHost,
+    // Any touch on the canvas hides the caption.
+    child: Listener(
+      onPointerDown: (_) => hideCaption(),
+      child: CanvasView(
+        controller: canvas,
+        boundaryKey: canvasKey,
+        frontKey: canvasFrontKey,
+      ),
+    ),
+  );
 
   Widget _topBar() {
     return Padding(
@@ -779,52 +914,175 @@ class HomePageState extends State<HomePage> {
 
   Widget _history() {
     final entries = spirit.entries;
-    return ListView.builder(
+    final live = chatCanvas;
+    return CustomScrollView(
       controller: _scroll,
-      padding: const EdgeInsets.all(16),
-      itemCount: entries.length,
-      itemBuilder: (context, i) {
-        final e = entries[i];
-        final scheme = Theme.of(context).colorScheme;
-        final text = e.text.replaceFirst(RegExp(r'^<ui mode="\w+"/>\n'), '');
-        switch (e.role) {
-          case 'tool':
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
-              child: Text(
-                '⚙ ${e.tool}  $text',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11,
-                  color: scheme.onSurfaceVariant,
-                  fontFamily: 'Menlo',
-                ),
-              ),
-            );
-          case 'error':
-            return Text('⚠ $text', style: TextStyle(color: scheme.error));
-        }
-        final mine = e.role == 'user' || e.role == 'event';
-        return Align(
-          alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            margin: const EdgeInsets.symmetric(vertical: 6),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            constraints: const BoxConstraints(maxWidth: 640),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          sliver: SliverList.builder(
+            itemCount: entries.length,
+            itemBuilder: (context, i) => _entry(context, entries[i]),
+          ),
+        ),
+        // Not in the lazy list: kept mounted (and its state) while scrolled
+        // away.
+        if (live != null) SliverToBoxAdapter(child: _liveCanvas(context, live)),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+      ],
+    );
+  }
+
+  Widget _liveCanvas(BuildContext context, ChatCanvas c) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              color: mine
-                  ? scheme.primaryContainer
-                  : scheme.surfaceContainerHigh,
+              border: Border.all(color: scheme.primary, width: 1.5),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Text(
-              e.role == 'event' ? '🖱 $text' : text,
-              style: TextStyle(fontSize: e.role == 'event' ? 12 : 15),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (c.title.isNotEmpty)
+                    Container(
+                      color: scheme.surfaceContainerHigh,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        c.title,
+                        style: TextStyle(fontSize: 12, color: scheme.primary),
+                      ),
+                    ),
+                  AspectRatio(aspectRatio: c.aspect, child: _canvasView()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// An ended canvas: faded picture, its title and what the user did.
+  Widget _endedCard(BuildContext context, ChatEntry e) {
+    final scheme = Theme.of(context).colorScheme;
+    final card = e.card!;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        constraints: const BoxConstraints(maxWidth: 420),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainer,
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            if (card.png != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  width: 96,
+                  height: 54,
+                  child: Opacity(
+                    opacity: 0.45,
+                    child: ColorFiltered(
+                      colorFilter: const ColorFilter.matrix([
+                        0.33, 0.33, 0.33, 0, 0, //
+                        0.33, 0.33, 0.33, 0, 0, //
+                        0.33, 0.33, 0.33, 0, 0, //
+                        0, 0, 0, 1, 0,
+                      ]),
+                      child: Image.memory(
+                        base64Decode(card.png!),
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '⏹ 終了したキャンバス${card.title.isEmpty ? '' : '・${card.title}'}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    card.result,
+                    style: const TextStyle(fontSize: 13),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _entry(BuildContext context, ChatEntry e) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = e.text.replaceFirst(RegExp(r'^<ui [^>]*/>\n'), '');
+    switch (e.role) {
+      case 'tool':
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text(
+            '⚙ ${e.tool}  $text',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: scheme.onSurfaceVariant,
+              fontFamily: 'Menlo',
             ),
           ),
         );
-      },
+      case 'error':
+        return Text('⚠ $text', style: TextStyle(color: scheme.error));
+      case 'canvas':
+        return _endedCard(context, e);
+    }
+    final mine = e.role == 'user' || e.role == 'event';
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        constraints: const BoxConstraints(maxWidth: 640),
+        decoration: BoxDecoration(
+          color: mine ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Text(
+          e.role == 'event' ? '🖱 $text' : text,
+          style: TextStyle(fontSize: e.role == 'event' ? 12 : 15),
+        ),
+      ),
     );
   }
 
@@ -859,5 +1117,41 @@ class HomePageState extends State<HomePage> {
     final text = _input.text;
     _input.clear();
     sendUser(text);
+  }
+}
+
+/// A canvas the spirit put in the chat, while it is live.
+class ChatCanvas {
+  ChatCanvas({required this.title, required this.aspect});
+
+  final String title;
+
+  /// Width / height.
+  final double aspect;
+
+  /// What the user did, as the spirit put it (`chat_canvas` result).
+  String? result;
+
+  /// What happened on it, for a result the spirit did not give.
+  final events = <CanvasEvent>[];
+
+  String summary() {
+    // The last of each part (a choice, then its submit: one line).
+    final last = <String, CanvasEvent>{};
+    for (final e in events) {
+      last.remove(e.id);
+      last[e.id] = e;
+    }
+    final done = [
+      for (final e in last.values)
+        if (e.value == null || e.value == '')
+          '${e.id} (${e.kind})'
+        else
+          '${e.id}: ${e.value is String ? e.value : jsonEncode(e.value)}',
+    ];
+    if (done.isEmpty) return '操作なし';
+    return done.length <= 3
+        ? done.join(' · ')
+        : '${done.sublist(done.length - 3).join(' · ')} ほか ${done.length - 3} 件';
   }
 }

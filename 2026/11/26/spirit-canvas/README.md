@@ -854,6 +854,47 @@ macOS の実際のクリックで、予定 → 寄る → 「戻る」で戻る�
 まだ見ていないこと: 配布されている VRMA（VRMA Motion Pack など。この PC には無かった）、モーションの表情・視線のトラック、spirit にモーションを選ばせること、他の OS。
 自作の拍手は前腕が少し交差しすぎる。
 
+## Part 17: チャットの流れの中にキャンバスを置く
+
+オーナーの依頼: 普通のチャットの、流れていく中身の一部としてキャンバスを流す。リッチなインターフェースとして使う前提で、
+一番下にあるとき以外は使えなくてよい（終了したキャンバスとして残す）。
+
+- **一番下にあるあいだだけ生きている:** spirit が `chat_canvas`（`action: "post"`、`title`、`aspect` = 幅 / 高さ）でチャットの一番下に空のキャンバスを出し、
+  いつもの `canvas_*` の道具で作る。**誰かが次に書いたとき**（spirit が次のキャンバスを出したとき、`action: "end"` のときも）に終わる。
+  スクロールの位置では決めない（上を見て戻ったら死んでいた、を避ける）。spirit の続きの文は終わらせない
+- **終わると札になる:** 履歴に「⏹ 終了したキャンバス・<題>」の札が残る。最後の様子の小さな絵を灰色で薄く出し、何をしたかを 1 行で書く。
+  その 1 行は、spirit が `action: "result"` で書いたもの → スクリプトや `on` が状態の `result` に入れたもの → 出来事（部品ごとに最後の 1 つ）の順で選ぶ。
+  spirit には次の発言と一緒に `<chat_canvas ended=... reason=... result=.../>` が届く
+- **キャンバスは 1 つのまま:** 生きているのは常に 1 つなので、今の `CanvasController` と道具をそのまま使える。チャットのモードでキャンバスが出ているあいだは、
+  同じ部品（`GlobalKey` で状態ごと）を全画面の位置からチャットの一番下へ移す。終わると中身を消す（キャンバスのモードの画面と共用）
+- **スクロールで消えない:** 履歴は遅延の `SliverList`、生きたキャンバスはその後ろの `SliverToBoxAdapter` に置く。後者は画面外でも作り直されないので、
+  上へスクロールして戻っても VRM を読み直さない（読み直し 0 回、要素 4 つのまま）
+- 終わらせるときは一番下へスクロールしてから撮る（画面外のキャンバスは描かれず、絵が撮れない）。出した直後の大きさの変化では spirit を起こさない
+
+![生きているキャンバス（選択肢と体）](results/chat-live.jpg)
+
+![終わった 3 つの札と、生きている 4 つ目](results/chat-history.jpg)
+
+`chat_check.py`（モデルなし。`NO_SPIRIT=1` で spirit を起こさない）: 前の会話 12 行 → 選択肢と体のキャンバス → 選ぶ → 上までスクロールして戻る → ユーザーが書いて終了 →
+spirit が結果の 1 行を書いて自分で終了 → 次のキャンバスで置き換え（[results/chat-check.json](results/chat-check.json)）。
+
+### gpt-6.2-sol に流した結果
+
+- 「今日の夕飯、何がいいか一緒に決めたいな」には、文章で 3 つの候補を挙げただけで、キャンバスは出さなかった（約 8 秒）
+- 続けて「その3つから選べるようにして」で、`chat_canvas` を出し、背景・見出し・3 つのボタンを置いて、押したら印が付くスクリプトを書いた。
+  `canvas_view` で 2 回見て直した（道具 7 回、42 秒）
+
+![spirit が出したキャンバス](results/chat-sol-live.jpg)
+
+![押して、書いて、終わった札](results/chat-sol-ended.jpg)
+
+押したのはスクリプトが受けたので spirit は起きず、札は `dinner-salmon (press)` と機械的だった。これを見て、スクリプトが状態の `result` に入れた文を札に使うようにした
+（この絵の利用者の吹き出しに出ている `<ui ...>` の札も、この後に隠した）。
+最初の確認では、選択の出来事が本物の spirit を起こしてしまい、spirit は自分から `action: "end"` で「プリンを選んだ」と書いて終わらせた。
+
+まだ見ていないこと: 頼まれなくても spirit がキャンバスを出すように指示文を直すこと、3D の世界・WebView を流すこと、スマートフォンの縦の画面、
+キャンバスの中のドラッグと履歴のスクロールのぶつかり（3D のカメラを触れるときだけ起きる）、札から開き直すこと（作らない前提）。
+
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
 - spirit（モデル）込みで動かしたのは macOS と Windows。iOS（Simulator・iPad Air 4 の実機）と Android（Pixel 6）は、画面の側をモデルなしで確かめた（Part 7）。iPhone の実機は動かしていない。3D の世界（Part 11）は iPad の実機でも見ていない
@@ -868,11 +909,11 @@ macOS の実際のクリックで、予定 → 寄る → 「戻る」で戻る�
 
 ## 次の一手（この lab の結果から）
 
-Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16 で作った。残り:
+Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17 で作った。残り:
 
 1. **スマートフォンで spirit を動かす**（別のマシンの spirit から端末のキャンバスを動かす形。この lab の範囲外）
 2. **安全領域（ノッチ・ホームバー）を渡す。** 大きさと向きは Part 5 で渡すようにした。スマートフォンでは、隠れる部分を避けるための余白も要る
-3. **spirit がモードを切り替える道具。** チャットのまま頼まれた絵を、そのまま見せられるように。ユーザーが自分でチャットに戻した直後に戻さないよう、提案を出して押されたら切り替える形などを選ぶ
+3. **チャットの中のキャンバスを、頼まれなくても使わせる。** 置く形は Part 17 で作った。選ぶ・入力する・見せる場面で spirit が自分から出すように指示文を比べる。全画面のキャンバスへ切り替える道具（提案を出して押されたら切り替える形など）は、その後で要るかを決める
 4. **スクリプトを製品の形で動かす。** 別の isolate かプロセス、実行時間の上限、スクリプトどうしの順序
 5. **作り置きの置き場所と共有。** spirit ごと・家族ごと、版、アセット（画像・音）を含めた受け渡し。製品ではアセットノードの `asset://` で参照する形が合いそう（未検討）
 6. **音の素材。** 合成の素材は仮。作り置きの BGM・効果音を揃えるか、音楽の生成を道具にする。spirit の声（TTS）と重なったときに BGM を下げる
@@ -903,12 +944,14 @@ Windows: `HOST=<ssh の宛先> tools/windows/send.sh` で送り、Windows の機
 iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`DEVICE=<adb serial> mise -C 2026/11/26/spirit-canvas run run-android`（spirit はつながらない。
 `python3 2026/11/26/spirit-canvas/check_device.py ios 8814` などで確かめる。Android は初回の `flutter run` で入ったあと、もう一度実行すると素材が写る）。
 
-環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、
+環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、
 `VRM_PATH`・`VRMA_PATH`（既定は `work/assets`）、`ABBREVIATE_VIEW`（既定 `1`。`0` で SVG を全文返す、s1〜s7 の条件）。
 画面の右上の「見本」は、モデルを使わずに `demo_scene.dart` を置きます。
 作り置きは `scenes/`、spirit が保存した画面は `work/scenes/` に入ります。
 
 3D の世界（Part 11）のモデルなしの確認: `python3 2026/11/26/spirit-canvas/world_check.py <名前> <ポート>`。触れる部屋と HUD の作り置きは `make_world_scene.py` が書く（`canvas_load` で `world-room`）。
+
+チャットの中のキャンバス（Part 17）: `NO_SPIRIT=1 CONTROL_PORT=8813 START_MODE=chat mise run run > 2026/11/26/spirit-canvas/work/logs/chat-run.log` で起動し、`python3 2026/11/26/spirit-canvas/chat_check.py <名前> <ポート>`（窓だけを撮るので、ほかの窓の下でもよい）。
 
 モーション（Part 16）: `python3 2026/11/26/spirit-canvas/make_vrma_motions.py` が `work/assets/vrma/` に書く（`run` の既定の `VRMA_DIR`）。`motion_check.py <名前> <ポート> default <ファイル名> ...`。
 

@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'canvas/canvas_model.dart';
 import 'demo_scene.dart';
 import 'main.dart';
+import 'spirit.dart';
 
 /// A loopback-only HTTP port for driving the lab from scripts (CONTROL_PORT):
 /// send messages, switch modes, fire canvas events, save snapshots and read
@@ -37,6 +38,8 @@ class ControlServer {
                     'role': e.role,
                     'tool': ?e.tool,
                     'text': e.text,
+                    if (e.card case final c?)
+                      'card': {'title': c.title, 'result': c.result},
                     'at': e.at.toIso8601String(),
                   },
               ],
@@ -47,14 +50,25 @@ class ControlServer {
                       key: value is DateTime ? value.toIso8601String() : value,
                   },
               ],
+              'chat_canvas': ?app.chatCanvas?.title,
               'canvas': app.canvas.describe(),
               'behaviors': app.behaviors.describe(),
               'notices': [for (final n in app.behaviors.notices) n.line],
             };
           case '/send':
             final text = await utf8.decodeStream(req);
-            await app.sendUser(text);
+            await app.sendUser(text, dry: q['dry'] == '1');
             out = {'ok': true};
+          case '/entry':
+            // A line in the history without the model (a spirit's reply in
+            // a script).
+            app.spirit.addEntry(
+              ChatEntry(q['role'] ?? 'spirit', await utf8.decodeStream(req)),
+            );
+            out = {'ok': true};
+          case '/scroll':
+            // The chat history: to=top|bottom.
+            out = {'ok': app.scrollHistory(q['to'] ?? 'bottom')};
           case '/mode':
             app.setMode(q['m'] ?? 'canvas');
             out = {'ok': true};
