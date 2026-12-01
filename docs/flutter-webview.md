@@ -76,6 +76,7 @@ Android は `AndroidWebViewController.webViewIdentifier` を、アプリの Kotl
   ページはループバックの `http://127.0.0.1` から配れば secure context になる。COOP・COEP は付けなくても動いた（ORT は 1 スレッドになる）
 - モデルのファイルはページの Cache Storage に残り、次の起動ではダウンロードしない
 - **窓が他の窓の後ろに隠れていると、ページの推論も遅くなる**（読み込み 76〜119 秒が 231 秒、生成が 2〜5 倍）。Flutter のフレームも進まなくなる。見せたまま使う前提にする
+- **Windows の WebView2（`webview_all_windows`、WebView2 Runtime 159）でも WebGPU と `shader-f16` が取れた**（RTX 3080 Ti。2026-12-02、同じ lab）。モデルは `%LOCALAPPDATA%\webview_all_windows\<アプリ名>\EBWebView` の Cache Storage に残る
 - 推論だけのページでも WebView はウィジェットの木に置く（高さ 90 の小さな枠で動いた。枠の大きさによる差は比べていない）
 
 ## iOS と Android で違うところ

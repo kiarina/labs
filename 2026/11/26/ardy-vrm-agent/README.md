@@ -18,6 +18,7 @@ Flutter（macOS）のアプリで、LLM エージェント（Codex の thread）
 
 ## Answer
 
+- **Windows でも動いた**（[下の「Windows」](#windows2026-12-02)）。WebView2 でも WebGPU と `shader-f16` が使え、続きの 40 フレームは 0.24〜0.37 秒で、Mac の 3 倍ほど速かった
 - **動いた。** WKWebView の中で WebGPU が使え、`shader-f16` もあって fp16 版が選ばれた。モデルの 3 つの ONNX（約 650 MB）を読み込み、40 フレーム（20 FPS で 2 秒分）ずつ作り続けて、VRM の体が手を振る・跳ぶ・歩く・座る・踊った
 - **生成は再生より速い。** 最初の 1 回は 5.2〜6.1 秒（初回のシェーダーの準備などを含む）。続きの 40 フレームは 0.68〜1.3 秒（2 秒分の動き）で、再生が生成を待って止まったことは、窓が見えている間は 1 度もなかった
 - **エージェントの指示から体が動くまで、ターンの開始から 2.8〜4.2 秒。** 内訳は、LLM が `move` を呼ぶまで 1.9〜3.1 秒（gpt-6.1-terra、effort low）、そこから新しい動きが画面に出るまで 0.83〜1.06 秒。
@@ -70,6 +71,29 @@ Flutter（macOS）のアプリで、LLM エージェント（Codex の thread）
 - 撮った絵では、手を振る・腕を上げて跳ぶ・こちらへ歩く・しゃがんで座り込む、が出た。**ダンスは座った姿勢から始まったので、撮った 3 秒の間は立ち上がって体を揺らすまでで、腕を振って左右に踏むところは写っていない**（続きは見ていない）
 - `drive.py` の撮影が、デバッグ build の `RepaintBoundary.toImage` の assert（`!debugNeedsPaint`）で時々 500 になった。フレームの終わりを待ってから撮り、失敗したら撮り直すようにした
 
+## Windows（2026-12-02）
+
+同じアプリを Windows 向けにも build し（WebView は `webview_all_windows` の WebView2 に差し替え）、Windows の機で動かした。エージェントはつながず（`AGENT=0`）、制御用 API から英文を直接送った。
+
+- **WebView2（Chromium 159）でも WebGPU が使え、`shader-f16` があって fp16 版が選ばれた**（GeForce RTX 3080 Ti）
+- **モデルの読み込みは、初回のダウンロード（約 650 MB）を含めて 30 秒**（起動から 36 秒）。Mac のキャッシュ済みの 53〜119 秒より短い
+- **生成は Mac の約 3 倍速い。** 最初の 1 回は 5.6 秒（文 1.9 秒・拡散 1.8 秒・デコード 1.8 秒）、続きの 40 フレームは 0.24〜0.37 秒（拡散 0.20〜0.31 秒）。再生が生成を待ったのは 0 回、描画は 144 fps（release build）
+- 指示から画面に出るまで 0.83〜1.0 秒。生成は 0.24〜0.38 秒で、残りは「1 秒先から切り替える」余白
+- 手を振る・円を描いて歩く・腕を上げて跳ぶ・床に寝転ぶ、を送り、どれも切り替わった。撮った絵（[windows-motions.jpg](results/windows-motions.jpg)、指示の 2 秒後から 1 秒おきに 3 枚）では、歩く・寝転ぶははっきり写った。手を振る・跳ぶは、撮った瞬間がちょうど腕を下ろしたところで、腕を上げた絵は写っていない
+
+| 指示 | 生成（40 フレーム） | 指示 → 画面に出る |
+| --- | ---: | ---: |
+| A person waves with the right hand. | 0.38 s | 0.87 s |
+| A person walks forward in a circle. | 0.25 s | 0.94 s |
+| A person jumps with both arms raised. | 0.25 s | 1.00 s |
+| A person lies down on the floor and falls asleep. | 0.24 s | 0.83 s |
+
+Windows で踏んだもの:
+
+- **アプリのフォルダに symlink があると、Flutter の build hook が `UnimplementedError`（`TracingDirectory.wrapLink`）で落ちる。** Mac から `app/macos` ごと送ったら、`macos/Flutter/ephemeral/.symlinks` が入って `flutter assemble` が MSB8066 で止まった。`tools/windows/send.sh` は `app/macos` を送らない
+- build と起動は ssh のセッションからではなく対話のスケジュールタスクで走らせる（`tools/windows/task.ps1`）。git の依存（flutter_vrm・flutter_scene）のために `PUB_CACHE` を短いパスの専用のものにする
+- ページの Cache Storage（モデル）は `%LOCALAPPDATA%\webview_all_windows\ardy_vrm_agent\EBWebView` に入った（約 830 MB）
+
 ## How it works
 
 ```text
@@ -77,7 +101,7 @@ app/                      Flutter（macOS）
   lib/main.dart           画面（VRM・WebView・会話）、道具 move、制御用 API（CONTROL_PORT）
   lib/agent.dart          codex app-server の thread 1 本（spirit-canvas の spirit.dart を写したもの）
   lib/rpc_client.dart     codex app-server との JSON-RPC（同上）
-  lib/bridge.dart         web/dist を配るループバックの HTTP サーバーと、WebView とのやり取り
+  lib/bridge.dart         web/dist を配るループバックの HTTP サーバーと、WebView とのやり取り（macOS は WKWebView、Windows は WebView2）
   lib/motion.dart         動きのタイムライン・再生位置・続きの生成と切り替え、VRM への書き込み
 web/                      WebView の中のページ（UI なし）
   src/main.ts             推論ワーカーとアプリの橋渡し。生成した塊を VRM の正規化ボーンの回転へ写して送る
@@ -105,6 +129,7 @@ python3 drive.py 18795 work/frames/   # 別の端末で。会話を流して撮�
 - エージェントのモデルは `MODEL`（既定 `gpt-6.1-terra`）、`EFFORT`（既定 `low`）。`AGENT=0` でエージェントなし（右の欄の「motion」に英文を直接入れられる）
 - Codex の CLI（`codex app-server`）とそのログインが要る。モデルの一覧は `~/.codex/models_cache.json` から読む
 - 初回はモデル（fp16 で約 650 MB、fp32 で約 685 MB）をダウンロードする
+- Windows: `HOST=<ssh の宛先> tools/windows/send.sh` で送り、Windows の機で `tools\windows\task.ps1 build`、`task.ps1 run`（対話のスケジュールタスクで build・起動）、`task.ps1 stop`。制御用 API は `127.0.0.1:18795`
 
 ### 落とし穴
 
@@ -116,6 +141,7 @@ python3 drive.py 18795 work/frames/   # 別の端末で。会話を流して撮�
 ## 環境
 
 - MacBook Pro M1 Max 64GB、macOS 27.2.1、Xcode 27.2
+- Windows: Core i9-12900K・GeForce RTX 3080 Ti・64 GB、Windows 11、Visual Studio 2022 17.14、WebView2 Runtime 159.0.4402.13、`webview_all_windows` 1.5.2
 - Flutter 3.47.2、`webview_flutter` 4.14.x（WKWebView）、flutter_vrm `1569bdb`（「計測」までは `6cdf97d`）、flutter_scene `0e263beb`
 - Node 22、onnxruntime-web 1.27.0、@huggingface/tokenizers 0.1.3、vite 8.1.5
 - ARDY Mini のソース `intsuc/ardy-mini@5e9ce2da`、モデル `intsuc/Llama-3-ARDY-Mini-Core40-Browser@1c21362e`
@@ -123,7 +149,7 @@ python3 drive.py 18795 work/frames/   # 別の端末で。会話を流して撮�
 
 ## 結論が成立する範囲・未確認のこと
 
-- macOS（WKWebView）の 1 台だけ。iOS・Android・Windows の WebView で WebGPU と `shader-f16` が使えるかは見ていない
+- macOS（WKWebView、M1 Max）と Windows（WebView2、RTX 3080 Ti）の 1 台ずつ。iOS・Android の WebView、`shader-f16` の無い GPU（fp32 版）は見ていない。Windows ではエージェントをつないでいない
 - エージェントのモデルは 1 つ、会話は 1 本（5 ターン）。英文の質で動きがどれだけ変わるかは比べていない
 - 動きの質は目で大筋を見ただけ（ダンスは座った姿勢からのつなぎしか撮れていない）。足の滑り・接地・つなぎ目の不自然さは評価していない。指の骨は親指の付け根だけ動き、ほかの指は休みの姿勢のまま
 - 読み込みの時間の内訳（キャッシュの検証・セッション作成）は分けて測っていない

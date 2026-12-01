@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:webview_all_windows/webview_all_windows.dart' as wa;
+import 'package:webview_platform_interface/webview_platform_interface.dart'
+    as wpi;
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
@@ -49,44 +52,75 @@ class LoopbackServer {
   Future<void> close() async => _server?.close(force: true);
 }
 
-/// The WebView that runs ARDY Mini, and its message channel.
+/// The WebView that runs ARDY Mini, and its message channel: WKWebView
+/// through `webview_flutter` on macOS, WebView2 through
+/// `webview_all_windows` on Windows (`webview_flutter` has no Windows).
 class ArdyBridge {
   ArdyBridge(this.pageUrl);
 
   final Uri pageUrl;
-  late final WebViewController controller;
+  WebViewController? _wk;
+  wa.WindowsWebViewController? _win;
+  wa.WindowsWebViewWidget? _winWidget;
   final _events = StreamController<Map<String, dynamic>>.broadcast();
 
   Stream<Map<String, dynamic>> get events => _events.stream;
 
+  void _onMessage(String message) {
+    try {
+      _events.add((jsonDecode(message) as Map).cast<String, dynamic>());
+    } catch (e) {
+      debugPrint('[bridge] bad message: $e');
+    }
+  }
+
   void create() {
+    if (Platform.isWindows) {
+      final c = wa.WindowsWebViewController(
+        const wa.WindowsWebViewControllerCreationParams(),
+      );
+      _win = c;
+      _winWidget = wa.WindowsWebViewWidget(
+        wa.WindowsWebViewWidgetCreationParams(controller: c),
+      );
+      c.setJavaScriptMode(wpi.JavaScriptMode.unrestricted);
+      c.addJavaScriptChannel(
+        wpi.JavaScriptChannelParams(
+          name: 'ArdyHost',
+          onMessageReceived: (m) => _onMessage(m.message),
+        ),
+      );
+      c.loadRequest(wpi.LoadRequestParams(uri: pageUrl));
+      return;
+    }
     final params = WebKitWebViewControllerCreationParams(
       mediaTypesRequiringUserAction: const {},
     );
-    controller = WebViewController.fromPlatformCreationParams(params)
+    final c = WebViewController.fromPlatformCreationParams(params)
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel(
         'ArdyHost',
-        onMessageReceived: (m) {
-          try {
-            _events.add((jsonDecode(m.message) as Map).cast<String, dynamic>());
-          } catch (e) {
-            debugPrint('[bridge] bad message: $e');
-          }
-        },
+        onMessageReceived: (m) => _onMessage(m.message),
       )
       ..loadRequest(pageUrl);
-    if (controller.platform case final WebKitWebViewController wk) {
+    if (c.platform case final WebKitWebViewController wk) {
       wk.setInspectable(true);
     }
+    _wk = c;
   }
+
+  /// The web view, to place in the widget tree (it must be in it to run).
+  Widget build(BuildContext context) => _winWidget != null
+      ? _winWidget!.build(context)
+      : WebViewWidget(controller: _wk!);
 
   /// Sends a command to the page; returns its synchronous reply.
   Future<Map<String, dynamic>> command(Map<String, dynamic> command) async {
     final arg = jsonEncode(jsonEncode(command));
-    final raw = await controller.runJavaScriptReturningResult(
-      'window.ardyBridge.command($arg)',
-    );
+    final js = 'window.ardyBridge.command($arg)';
+    final Object raw = _win != null
+        ? await _win!.runJavaScriptReturningResult(js)
+        : await _wk!.runJavaScriptReturningResult(js);
     var text = raw is String ? raw : '$raw';
     // Some platforms wrap the returned string in one more JSON layer.
     if (text.startsWith('"')) text = jsonDecode(text) as String;

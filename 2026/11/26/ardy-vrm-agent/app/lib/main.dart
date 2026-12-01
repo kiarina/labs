@@ -9,7 +9,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_scene/scene.dart' hide Material;
 import 'package:flutter_vrm/flutter_vrm.dart';
 import 'package:vector_math/vector_math.dart' as vm;
-import 'package:webview_flutter/webview_flutter.dart';
 
 import 'agent.dart';
 import 'bridge.dart';
@@ -456,7 +455,7 @@ class _HomePageState extends State<HomePage>
                   height: 90,
                   child: bridge == null
                       ? const SizedBox()
-                      : WebViewWidget(controller: bridge!.controller),
+                      : bridge!.build(context),
                 ),
                 Expanded(child: _chatList()),
                 Padding(
