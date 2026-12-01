@@ -1,0 +1,14 @@
+{
+ "prompt": "家族の買い物や用事のメモが家の PC にあるよ。それをスマホからも PC からも見て、書き足したりチェックしたりできる画面を作って。",
+ "seconds": 459.6,
+ "tools": 51,
+ "usage": {
+  "input": 1315111,
+  "cached": 1240448,
+  "output": 13750
+ },
+ "made": "one web element (17,657 chars of HTML) and a 1,175-char script 'family-notes-bridge': the page sends requests with sg.emit, the script calls sg.http and hands the answer back with sg.web; the script also refreshes every 5 s",
+ "why_bridge": "its PUT through host:// to a missing note came back 502 (the lab's test server answered without reading the body; fixed afterwards), so it routed writes through sg.http",
+ "checked_itself": "a phone-width preview element (removed after), a test note added and deleted on the Host, then canvas_save 'family-notes' and canvas_load",
+ "saved": "family-notes (20,666 bytes)"
+}

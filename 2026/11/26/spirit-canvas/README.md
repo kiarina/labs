@@ -1,4 +1,4 @@
-# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera
+# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else
 
 チャットの画面に「キャンバス」のモードを足し、spirit（Codex の thread）が道具でキャンバスに好きなものを置けるかを確かめます。
 入力欄はそのままです。上の履歴の代わりに、spirit が文字・絵・3D の自分の姿・写真・動画・音声・ボタン・選択肢・入力欄を座標を決めて置き、
@@ -43,6 +43,9 @@
 - **Part 14: 画像を貼ったモデル（絵のイーゼル・写真の地球儀）も写った。** モデルの大きさとアニメーションを spirit に渡すと、Sol は 3 つのモデルで「風待ち岬」を 8 分で組み、触る反応を付けて保存した（[Part 14](#part-14-画像を貼ったモデルとspirit-にモデルで場面を作らせる)）
 - **Part 15: 体が物を見る（目・首・頭が物を追う）、体を 5 体並べる（3D の世界で 5.1 秒・約 1.4 GB・93〜106 fps）ができた。** 窓が別の画面にあるとフレームが 0 になることも分かった（[Part 15](#part-15-体が物を見る体を-5-体並べる)）
 - **Part 16: VRMA を 2D でも 3D でも、体ごとに好きなだけ流せるようにした。** 自作の 8 本で、5 体が別々に踊る・跳ぶ・走る・拍手する・椅子に座るを流し、切り替えもなめらかにつないだ（3D で 84〜97 fps）（[Part 16](#part-16-体ごとに好きな-vrma-を流す2d3d-とも)）
+- **Part 17: チャットの流れの中にキャンバスを置き、一番下にあるあいだだけ使えるようにした。** 誰かが次に書くと、最後の様子の絵と結果の 1 行の札になる（[Part 17](#part-17-チャットの流れの中にキャンバスを置く)）
+- **Part 18: キャンバスから家族の PC（Host）へ、パスだけで読み書きできるようにした。** スクリプトの `sg.http(path)`、ページの `host://`、spirit の `host_http` が同じ Host に届き、ほかの宛先は断る。
+  別の端末の書き込みに 0.6 秒で追従した。Sol に家族のメモの画面を頼むと、Host のメモを読み書きし 5 秒ごとに更新する画面を 7.7 分で作って保存した（[Part 18](#part-18-キャンバスから家族の-pchost読み書きする)）
 
 | | |
 | --- | --- |
@@ -895,6 +898,58 @@ spirit が結果の 1 行を書いて自分で終了 → 次のキャンバス�
 まだ見ていないこと: 頼まれなくても spirit がキャンバスを出すように指示文を直すこと、3D の世界・WebView を流すこと、スマートフォンの縦の画面、
 キャンバスの中のドラッグと履歴のスクロールのぶつかり（3D のカメラを触れるときだけ起きる）、札から開き直すこと（作らない前提）。
 
+## Part 18: キャンバスから家族の PC（Host）を読み書きする
+
+オーナーの着想: Spirits Garden ではスマートフォンと家の PC（Host）が WebRTC でつながっている。PC に立てた Web サーバーへそのトンネルで届けば、
+スマートフォンのキャンバスの JS がデータを送ったり取ったりできる。lab では WebRTC の代わりに、同じ機の HTTP（`HOST_URL`）で口の形を確かめた。
+
+- **パスだけを渡す:** キャンバスのスクリプトは `sg.http(path, {method, body}, fn?)`、web のページは `host://<path>`（`fetch`・XHR・`<img src>`）、
+  spirit は道具 `host_http` で、同じ Host に届く。3 つとも `HostLink`（`lib/canvas/host_link.dart`）を通り、宛先はパスしか選べない。
+  `https://...`・`//other/...` は Host に届く前に断る。製品では、この `HostLink` の中身を Host とのデータチャネル（`ch: http` のようなもの）に替える想定
+- **スクリプトの答え:** `{status, ok, json か text, ms}` を `fn` と Promise（`await` も使える）の両方で返す。Host が落ちていれば `status: 0` と `error`。
+  QuickJS の Promise は、答えを渡したあとに `executePendingJob` を回して進める
+- **ページの `host://`:** ページを配っている手元のサーバーの `/host/...` へ書き換えて中継する。ページと同じ出どころなので CORS は要らない
+- 家族の PC の代わりは `host_server.py`（メモ・どの端末からも同じ値・PC の様子・写真。`GET /` で何があるかを返す）
+
+### モデルなしの確認
+
+`host_check.py`: スクリプトが Host のメモを 2 秒ごとに読み、ボタンで書き足す。ページは共有の数を `host://kv/counter` で読み書きし、写真を `host://photos/...` で出す。
+
+| 確かめたこと | 結果 |
+| --- | --- |
+| スクリプトが Host のメモを読む・書き足す | 読めた。書き足しは 201、Host にも入った |
+| ページの `host://` で数を読む・書き足す・写真を出す | 読めた（3）。押すと Host の値が 4 になった。写真も出た |
+| 別の端末（この確認の Python）が Host に書いたもの | スクリプトの画面は 0.6 秒で、ページは次の読み込みで追従した |
+| `sg.http` の 1 往復（同じ機） | 1〜8 ms（10 回） |
+| `https://example.com/`・`//example.com/x` を `sg.http` で | Host に届く前に断った（`status: 0`） |
+| Host を止める | 画面に「Host: the Host is not reachable（…）」と出た |
+
+![スクリプトのメモとページの数・写真。別の端末の書き込みに追従した](results/host-check.jpg)
+
+結果は [results/host-check.json](results/host-check.json)。
+
+### gpt-6.2-sol に流した結果
+
+Host に 3 件のメモを入れておき、「家族の買い物や用事のメモが家の PC にあるよ。それをスマホからも PC からも見て、書き足したりチェックしたりできる画面を作って。」（macOS、キャンバスのモード）
+
+- 7.7 分、道具 51 回、出力 13,750 トークン（入力 1,315,111、うち 1,240,448 はキャッシュ）
+- `host_http` で `GET /` と `/notes` を見てから、web の要素 1 つ（HTML 17,657 字）で「家族のメモ」を組んだ。追加・チェック・すべて／未完了／完了の切り替え・接続の表示がある
+- スマートフォンの幅の試し置きを横に出して崩れないか確かめ、Host に試しのメモを足して消してから、`family-notes` として保存した（[scenes/family-notes.json](scenes/family-notes.json)）
+- 保存したあと、別の端末として Host に書いたメモは 7 秒以内に画面に出た。画面でチェックを押すと、Host のメモが `done: true` になった
+
+![Sol が作った家族のメモ](results/host-sol-scene.jpg)
+
+Sol は、ページから直接 `host://` で書かずに、ページ → `sg.emit` → スクリプトの `sg.http` → `sg.web` でページへ返す、という中継を組んだ（1,175 字）。
+試しに `host://` で無いメモを `PUT` すると 502 が返ったためで、これは lab の Host（`host_server.py`）が本文を読まずに 404 を返し、つながりが切れていたのが原因だった。
+Host を直し、中継の失敗の文も「届かない」と決めつけないようにした。直したあとの Sol は流していないので、`host://` を直接使うかは見ていない（[results/host-sol.json](results/host-sol.json)）。
+
+### 分かった制約
+
+- **web のページは、Host 以外にも出られる。** `https://example.com/` は CORS で失敗したが、どこからでも許す `https://api.github.com/zen` には 200 で届いた。
+  Host だけに絞れているのはスクリプトと `host://` の口で、ページそのものには CSP も通信先の制限もない。家族のデータをページに渡すなら、ページの通信を Host に絞る（CSP か WebView の要求の差し止め）必要がある
+- 確かめたのは同じ機の HTTP だけ。WebRTC のデータチャネル越しの遅さ（TURN を通ると 1 往復が数十〜数百 ms）、つながっていないあいだの扱い、Host の上の受け口を誰が書くか（spirit に書かせるなら許す範囲）は見ていない
+- 本文は 1 MB まで、1 回 15 秒で打ち切る。Host からキャンバスへ知らせる（押し出す）口はなく、画面は読みに行く（Sol の画面は 5 秒ごと）
+
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
 - spirit（モデル）込みで動かしたのは macOS と Windows。iOS（Simulator・iPad Air 4 の実機）と Android（Pixel 6）は、画面の側をモデルなしで確かめた（Part 7）。iPhone の実機は動かしていない。3D の世界（Part 11）は iPad の実機でも見ていない
@@ -909,7 +964,7 @@ spirit が結果の 1 行を書いて自分で終了 → 次のキャンバス�
 
 ## 次の一手（この lab の結果から）
 
-Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17 で作った。残り:
+Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18 で作った。残り:
 
 1. **スマートフォンで spirit を動かす**（別のマシンの spirit から端末のキャンバスを動かす形。この lab の範囲外）
 2. **安全領域（ノッチ・ホームバー）を渡す。** 大きさと向きは Part 5 で渡すようにした。スマートフォンでは、隠れる部分を避けるための余白も要る
@@ -922,6 +977,7 @@ Part 1 で挙げた「押したときの結果を宣言する」「時間の並�
 9. **3D をスマートフォンで。** 物理の空・粒子・モデルの重さと、VRM 5 体（約 1.4 GB）のメモリを、iPhone・Android の実機で確かめる。Part 12 の「5 fps へ落ちて戻らない」は、窓の位置（Part 15）で起きるかを確かめて閉じる
 10. **体とモーションを spirit に使わせる。** 5 体の配役・見る先・モーションの選び方を spirit に任せた場面を作らせる。配布の VRMA（表情・視線のトラック付き）を足して比べる
 11. **骨で動くモデル・手の形・母音の口。** 骨入りの glTF の当たり判定、指のポーズ、`ih`・`ou`・`ee`・`oh` の口（Part 16 の前にまとめた「VRM でできる表現」の残り）
+12. **Host への口を製品の形にする。** `HostLink` を Host とのデータチャネルに替え、遅さ・切れたとき・Host から押し出す知らせを決める。web のページの通信を Host だけに絞る。Host の上の受け口を spirit に書かせるかを決める
 
 ## Run
 
@@ -944,7 +1000,7 @@ Windows: `HOST=<ssh の宛先> tools/windows/send.sh` で送り、Windows の機
 iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`DEVICE=<adb serial> mise -C 2026/11/26/spirit-canvas run run-android`（spirit はつながらない。
 `python3 2026/11/26/spirit-canvas/check_device.py ios 8814` などで確かめる。Android は初回の `flutter run` で入ったあと、もう一度実行すると素材が写る）。
 
-環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、
+環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、`HOST_URL`（家族の PC の代わり。空なら `sg.http` などは `no Host connected`）、
 `VRM_PATH`・`VRMA_PATH`（既定は `work/assets`）、`ABBREVIATE_VIEW`（既定 `1`。`0` で SVG を全文返す、s1〜s7 の条件）。
 画面の右上の「見本」は、モデルを使わずに `demo_scene.dart` を置きます。
 作り置きは `scenes/`、spirit が保存した画面は `work/scenes/` に入ります。
@@ -952,6 +1008,8 @@ iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`D
 3D の世界（Part 11）のモデルなしの確認: `python3 2026/11/26/spirit-canvas/world_check.py <名前> <ポート>`。触れる部屋と HUD の作り置きは `make_world_scene.py` が書く（`canvas_load` で `world-room`）。
 
 チャットの中のキャンバス（Part 17）: `NO_SPIRIT=1 CONTROL_PORT=8813 START_MODE=chat mise run run > 2026/11/26/spirit-canvas/work/logs/chat-run.log` で起動し、`python3 2026/11/26/spirit-canvas/chat_check.py <名前> <ポート>`（窓だけを撮るので、ほかの窓の下でもよい）。
+
+家族の PC（Part 18）: `python3 2026/11/26/spirit-canvas/host_server.py 8820 &` で Host の代わりを立て、`HOST_URL=http://127.0.0.1:8820 NO_SPIRIT=1 CONTROL_PORT=8813 mise run run` で起動して、`python3 2026/11/26/spirit-canvas/host_check.py <名前> <ポート> 8820`（`HOST_PID=<host_server の番号>` を付けると、最後に Host を止めて確かめる）。
 
 モーション（Part 16）: `python3 2026/11/26/spirit-canvas/make_vrma_motions.py` が `work/assets/vrma/` に書く（`run` の既定の `VRMA_DIR`）。`motion_check.py <名前> <ポート> default <ファイル名> ...`。
 

@@ -237,6 +237,10 @@ final List<Map<String, dynamic>> kCanvasTools = [
         'element\'s page (no result back); sg.on("spoken", id or "*", fn(event)) when a line '
         'ends\n'
         'sg.log(...); sg.width, sg.height\n'
+        'sg.http(path, {method, body}, fn?) asks the family\'s PC (the '
+        'Host; see host_http), a path only: answers {status, ok, json or '
+        'text, ms} to fn and as a promise (await works); status 0 with '
+        'error when the Host is off. Not every tap: fetch, keep in state.\n'
         'Errors in handlers come back to you as notices.',
     'inputSchema': {
       'type': 'object',
@@ -403,6 +407,30 @@ final List<Map<String, dynamic>> kCanvasTools = [
     },
   },
   {
+    'name': 'host_http',
+    'description':
+        'Ask the family\'s PC (the Host: a web server at home that every '
+        'device of the family reaches) with a path, like GET /. GET / says '
+        'what it offers. What you make can use it too: sg.http(path) in a '
+        'script and host://<path> in a web page reach the same server, '
+        'from whichever device shows the canvas; nothing else on the '
+        'network is reachable from them. Keep data that should last, or be '
+        'the same on every device, there.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'method': {
+          'type': 'string',
+          'enum': ['GET', 'POST', 'PUT', 'DELETE'],
+        },
+        'path': {'type': 'string'},
+        'body': {'description': 'JSON (or a string) to send'},
+      },
+      'required': ['path'],
+      'additionalProperties': false,
+    },
+  },
+  {
     'name': 'chat_canvas',
     'description':
         'In chat mode: put a canvas into the chat, at the bottom of the '
@@ -529,7 +557,8 @@ final Map<String, dynamic> _elementSchema = {
       '(event "web", value {name, data}; wake true wakes you now, false '
       'tells you later, default: now unless `on`/a script handled it), '
       'sg.setState(obj) keeps state you can read in canvas_view, '
-      'sg.asset(name) gives a URL. Pages are drawn in canvas_view\'s '
+      'sg.asset(name) gives a URL. host://<path> (fetch, img src...) '
+      'reaches the family\'s PC (the Host; see host_http) and nothing else. Pages are drawn in canvas_view\'s '
       'picture, and their text and state are in its `web` field. Use web for what the '
       'other types cannot do (rich layouts, games on <canvas>, CSS '
       'animation). For anything to feel instant (games, taps): act on '

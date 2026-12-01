@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'canvas/behaviors.dart';
 import 'canvas/canvas_model.dart';
 import 'canvas/canvas_view.dart';
+import 'canvas/host_link.dart';
 import 'canvas/scenes.dart';
 import 'canvas/sound.dart';
 import 'canvas/speech.dart';
@@ -576,6 +577,13 @@ class HomePageState extends State<HomePage> {
         return _saveScene(a);
       case 'canvas_load':
         return _loadScene(a);
+      case 'host_http':
+        final r = await HostLink.instance.request(
+          a['method'] as String? ?? 'GET',
+          a['path'] as String? ?? '/',
+          body: a['body'],
+        );
+        return ToolOutcome(jsonEncode(r));
       case 'canvas_web_eval':
         return ToolOutcome(
           await WebHost.instance.eval(a['id'] as String, a['js'] as String),

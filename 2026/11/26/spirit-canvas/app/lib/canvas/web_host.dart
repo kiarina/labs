@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 
 import '../media.dart';
+import 'host_link.dart';
 import 'web_page.dart';
 
 /// Serves the `web` elements' pages and their assets on a loopback port,
@@ -90,6 +91,10 @@ class WebHost {
 
   String assetBase() => 'http://127.0.0.1:$port/asset/';
 
+  /// `host://notes` in a page: the family's PC, through this server (the
+  /// page's own origin, so no CORS).
+  String hostBase() => 'http://127.0.0.1:$port/host/';
+
   void setPage(String id, String html) => _pages[id] = html;
 
   void remove(String id) {
@@ -101,9 +106,11 @@ class WebHost {
 
   /// The page as served: `asset://` rewritten, and the shim first in head.
   String render(String id, String html) {
-    final rewritten = html.replaceAll('asset://', assetBase());
+    final rewritten = html
+        .replaceAll('asset://', assetBase())
+        .replaceAll('host://', hostBase());
     final shim =
-        '<script>${_shim.replaceAll('__ASSET_BASE__', assetBase()).replaceAll('__ID__', jsonEncode(id))}</script>';
+        '<script>${_shim.replaceAll('__ASSET_BASE__', assetBase()).replaceAll('__HOST_BASE__', hostBase()).replaceAll('__ID__', jsonEncode(id))}</script>';
     final head = RegExp(
       r'<head[^>]*>',
       caseSensitive: false,
@@ -125,6 +132,29 @@ class WebHost {
         } else {
           res.headers.contentType = ContentType.html;
           res.write(render(segs[1], html));
+        }
+      } else if (segs.isNotEmpty && segs[0] == 'host') {
+        final path =
+            '/${segs.skip(1).join('/')}${req.uri.hasQuery ? '?${req.uri.query}' : ''}';
+        Object? error;
+        final r = await HostLink.instance
+            .forward(req.method, path, req, req.headers.value('content-type'))
+            .catchError((Object e) {
+              error = e;
+              return null;
+            });
+        if (r == null) {
+          res.statusCode = HttpStatus.badGateway;
+          res.write(
+            error == null
+                ? 'not a path on the Host, or a body over 1 MB'
+                : 'the Host did not answer ($error)',
+          );
+        } else {
+          res.statusCode = r.statusCode;
+          final ct = r.headers.contentType;
+          if (ct != null) res.headers.contentType = ct;
+          await res.addStream(r);
         }
       } else if (segs.isNotEmpty && segs[0] == 'asset') {
         final name = segs.skip(1).join('/');
@@ -248,8 +278,9 @@ class WebHost {
 const _shim = r'''
 (function () {
   var base = '__ASSET_BASE__';
+  var hostBase = '__HOST_BASE__';
   var id = __ID__;
-  function fix(v) { return typeof v === 'string' ? v.split('asset://').join(base) : v; }
+  function fix(v) { return typeof v === 'string' ? v.split('asset://').join(base).split('host://').join(hostBase) : v; }
   function post(m) {
     try { SGHost.postMessage(JSON.stringify(m)); } catch (e) { console.log('SGHost missing', e); }
   }
@@ -277,7 +308,7 @@ const _shim = r'''
     if (!n || n.nodeType !== 1) return;
     attrs.forEach(function (a) {
       var v = n.getAttribute && n.getAttribute(a);
-      if (v && v.indexOf('asset://') >= 0) n.setAttribute(a, fix(v));
+      if (v && (v.indexOf('asset://') >= 0 || v.indexOf('host://') >= 0)) n.setAttribute(a, fix(v));
     });
     if (n.tagName === 'STYLE' && n.textContent.indexOf('asset://') >= 0) n.textContent = fix(n.textContent);
     if (n.querySelectorAll) n.querySelectorAll('*').forEach(function (c) { fixNode(c); });
@@ -290,6 +321,12 @@ const _shim = r'''
   }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: attrs });
   var origFetch = window.fetch;
   if (origFetch) window.fetch = function (u, o) { return origFetch(fix(typeof u === 'string' ? u : u), o); };
+  var origOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, u) {
+    var a = Array.prototype.slice.call(arguments);
+    a[1] = fix(u);
+    return origOpen.apply(this, a);
+  };
   var origAudio = window.Audio;
   if (origAudio) window.Audio = function (src) { return new origAudio(fix(src)); };
   document.addEventListener('DOMContentLoaded', function () { fixNode(document.documentElement); });

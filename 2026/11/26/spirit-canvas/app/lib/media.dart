@@ -42,6 +42,7 @@ const _defines = {
   'START_MODE': String.fromEnvironment('START_MODE'),
   'ABBREVIATE_VIEW': String.fromEnvironment('ABBREVIATE_VIEW'),
   'SELF_TEST': String.fromEnvironment('SELF_TEST'),
+  'HOST_URL': String.fromEnvironment('HOST_URL'),
 };
 
 /// The media the spirit may show: files under MEDIA_DIR (the labs shared

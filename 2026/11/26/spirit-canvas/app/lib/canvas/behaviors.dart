@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_js/flutter_js.dart';
 
 import 'canvas_model.dart';
+import 'host_link.dart';
 import 'sound.dart';
 import 'speech.dart';
 import 'web_host.dart';
@@ -571,6 +572,16 @@ class _ScriptHost {
       case 'log':
         debugPrint('[$from] ${list[2]}');
         return true;
+      case 'http':
+        // [id, 'http', request number, method, path, body]; answered later
+        // through __sg.httpDone (the call returns at once).
+        final req = list[2] as num;
+        unawaited(
+          HostLink.instance
+              .request('${list[3]}', '${list[4]}', body: list[5])
+              .then((r) => _httpDone('${list[0]}', req, r)),
+        );
+        return true;
       case 'element':
         // Its props, and `now`: where it is this moment (mid-move too).
         final e = canvas.elements['${list[2]}'];
@@ -585,6 +596,16 @@ class _ScriptHost {
         };
     }
     return null;
+  }
+
+  void _httpDone(String id, num req, Map<String, Object?> r) {
+    if (_js == null || !ids.contains(id)) return;
+    final out = js.evaluate(
+      '__sg.httpDone(${jsonEncode(id)}, $req, ${jsonEncode(r)})',
+    );
+    if (out.isError) debugPrint('[script] http: ${out.stringResult}');
+    // Promise reactions (then, await) run here.
+    for (var i = 0; i < 100 && js.executePendingJob() > 0; i++) {}
   }
 
   void dispose() => _js?.dispose();
@@ -613,7 +634,7 @@ var __sg = (function () {
     dirty: false,
     now: 0,
     load: function (id, factory) {
-      var s = { id: id, timers: [], handlers: [], stateHandlers: [], nextTimer: 1 };
+      var s = { id: id, timers: [], handlers: [], stateHandlers: [], nextTimer: 1, nextHttp: 1, http: {} };
       scripts[id] = s;
       var call = function (args) { return sendMessage('sg', JSON.stringify([id].concat(args))); };
       var sg = {
@@ -657,6 +678,22 @@ var __sg = (function () {
         element: function (elementId) { return call(['element', elementId]); },
         notify: function (text, opts) { return call(['notify', String(text), opts || {}]); },
         log: function () { call(['log', Array.prototype.join.call(arguments, ' ')]); },
+        // A request to the family's PC (the Host): a path only. Answers
+        // {status, ok, json or text, ms} (status 0 and error when it cannot
+        // reach it), to fn and as a promise.
+        http: function (path, opts, fn) {
+          if (typeof opts === 'function') { fn = opts; opts = {}; }
+          opts = opts || {};
+          var n = s.nextHttp++;
+          var body = opts.body === undefined ? null : opts.body;
+          var method = opts.method || (body === null ? 'GET' : 'POST');
+          var entry = { fn: fn };
+          var p = typeof Promise === 'function'
+            ? new Promise(function (res) { entry.resolve = res; }) : undefined;
+          s.http[n] = entry;
+          call(['http', n, String(method), String(path), body]);
+          return p;
+        },
         now: function () { return api.now; },
         every: function (ms, fn) { return addTimer(s, ms, fn, true); },
         after: function (ms, fn) { return addTimer(s, ms, fn, false); },
@@ -676,6 +713,15 @@ var __sg = (function () {
       }
     },
     stop: function (id) { delete scripts[id]; },
+    httpDone: function (id, n, r) {
+      var s = scripts[id];
+      var e = s && s.http[n];
+      if (!e) return;
+      delete s.http[n];
+      if (e.fn) run(s, e.fn, [r]);
+      if (e.resolve) e.resolve(r);
+      flush();
+    },
     tick: function (now) {
       api.now = now;
       for (var id in scripts) {
