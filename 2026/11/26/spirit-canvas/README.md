@@ -1,4 +1,4 @@
-# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else
+# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else, over a WebRTC tunnel with TURN relays
 
 チャットの画面に「キャンバス」のモードを足し、spirit（Codex の thread）が道具でキャンバスに好きなものを置けるかを確かめます。
 入力欄はそのままです。上の履歴の代わりに、spirit が文字・絵・3D の自分の姿・写真・動画・音声・ボタン・選択肢・入力欄を座標を決めて置き、
@@ -46,6 +46,8 @@
 - **Part 17: チャットの流れの中にキャンバスを置き、一番下にあるあいだだけ使えるようにした。** 誰かが次に書くと、最後の様子の絵と結果の 1 行の札になる（[Part 17](#part-17-チャットの流れの中にキャンバスを置く)）
 - **Part 18: キャンバスから家族の PC（Host）へ、パスだけで読み書きできるようにした。** スクリプトの `sg.http(path)`、ページの `host://`、spirit の `host_http` が同じ Host に届き、ほかの宛先は断る。
   別の端末の書き込みに 0.6 秒で追従した。Sol に家族のメモの画面を頼むと、Host のメモを読み書きし 5 秒ごとに更新する画面を 7.7 分で作って保存した（[Part 18](#part-18-キャンバスから家族の-pchost読み書きする)）
+- **Part 19: その口を WebRTC のデータチャネル越しにした（TURN の中継も）。** Mac と Pixel 6 から、つなぐまで 0.8〜1.3 秒、小さな要求の中央値は直接 2〜16 ms・TURN の中継 14〜22 ms、約 300 KB の写真は 63〜215 ms。
+  Host 側が落ちても約 5 秒で張り直した。Sol は TURN の中継越しに、写真のアルバムと家族で共有するお気に入りを 4.3 分で作った（[Part 19](#part-19-家族の-pc-への口を-webrtc-のトンネルにする)）
 
 | | |
 | --- | --- |
@@ -946,9 +948,68 @@ Host を直し、中継の失敗の文も「届かない」と決めつけない
 ### 分かった制約
 
 - **web のページは、Host 以外にも出られる。** `https://example.com/` は CORS で失敗したが、どこからでも許す `https://api.github.com/zen` には 200 で届いた。
-  Host だけに絞れているのはスクリプトと `host://` の口で、ページそのものには CSP も通信先の制限もない。家族のデータをページに渡すなら、ページの通信を Host に絞る（CSP か WebView の要求の差し止め）必要がある
+  Host だけに絞れているのはスクリプトと `host://` の口で、ページそのものには通信先の制限がない。オーナーの判断で、ページが外へ届くのは許す（絞らない）
 - 確かめたのは同じ機の HTTP だけ。WebRTC のデータチャネル越しの遅さ（TURN を通ると 1 往復が数十〜数百 ms）、つながっていないあいだの扱い、Host の上の受け口を誰が書くか（spirit に書かせるなら許す範囲）は見ていない
 - 本文は 1 MB まで、1 回 15 秒で打ち切る。Host からキャンバスへ知らせる（押し出す）口はなく、画面は読みに行く（Sol の画面は 5 秒ごと）
+
+## Part 19: 家族の PC への口を WebRTC のトンネルにする
+
+Part 18 の `HostLink` の中身を、Spirits Garden と同じく、端末から Host への WebRTC のデータチャネルにした。`sg.http`・`host://`・`host_http` の書き方は変わらない。
+
+- **Host 側:** `host_peer.py`（aiortc）が、データチャネル `http` で届いた要求を Host の Web サーバー（`host_server.py`）へ渡し、答えを 64 KB ずつ返す。
+  要求は JSON の文字列（本文は base64）、答えは JSON の頭（`status`・`ctype`・`size`）と、要求の番号 4 バイトを前に付けた断片。Spirits Garden の素材のチャネルと同じ形
+- **最初のつなぎ:** lab では Host 側の小さな HTTP が代わりをする（`GET /ice` で ICE のサーバー、`POST /offer` で答え、`POST /candidate` で後から出た候補）。
+  ICE のサーバーは Cloudflare の TURN の資格（10 分）。Spirits Garden の鍵で発行した
+- **アプリ側:** `HOST_RTC=<最初のつなぎの URL>` で、最初の要求のときにトンネルを開く。`HOST_RTC_RELAY=1` で TURN の中継だけを使う（家の外からつなぐときと同じ道）。
+  答えが 8 秒来なければトンネルを捨て、次の要求で開き直す。`/state` の `host` に、使っている候補の組（`relay>relay` など）と往復の時間、つなぐまでの内訳が出る
+
+### つなぐまでが 13.6 秒かかっていた
+
+最初の形では、最初の要求が 13.6 秒かかった。内訳は、アプリが候補を集め終わるのを 8 秒の上限まで待ったこと（この Mac は 7 つのインターフェースそれぞれで TURN に尋ね、93 個の候補が出る）と、
+aiortc が答えを作るのに 5 秒かかったこと（集め終わるまで答えを返さず、応答の無いインターフェースの STUN を 5 秒待つ）。
+
+- アプリは、最初の候補が出てから 0.3 秒（遅くとも 1.5 秒）で申し出を送り、残りの候補は後から送る（trickle）
+- Host 側は TURN のサーバー（UDP）だけを渡す。aiortc はそれだけで、手元と中継の候補を約 30 ms で集めた（STUN だけだと 5,014 ms、何も無いと 3 ms）
+
+これで、つなぐまでが 0.76 秒（直接）・0.84 秒（中継）になった。
+
+### モデルなしの確認
+
+`tunnel_check.py`: 最初の要求、小さな要求 30 回、ページの `host://` で約 300 KB の写真を 5 回、スクリプトから書き込み 10 回、別の端末の書き込みへの追従（スクリプトが 1 秒ごとに読む）、Host 側（`host_peer.py`）の再起動。
+Pixel 6 は Mac と同じ Wi‑Fi。Host は Mac の上。
+
+| | Mac・直接 | Mac・TURN の中継 | Pixel 6・直接 | Pixel 6・TURN の中継 |
+| --- | --- | --- | --- | --- |
+| 使った候補の組 | host>host | relay>relay | srflx>host | relay>relay |
+| 最初の要求（トンネルを開くところから） | 0.8 秒 | 1.3 秒 | 1.1 秒 | 1.2 秒 |
+| 小さな要求 30 回（中央値・90%・最大） | 2・2・3 ms | 14・16・103 ms | 16・26・109 ms | 22・26・106 ms |
+| 写真 294 KB × 5 | 12〜20 ms | 96〜200 ms | 63〜214 ms | 123〜215 ms |
+| 書き込み 10 回 | 1〜5 ms | 14〜26 ms | 9〜118 ms | 16〜34 ms |
+| 別の端末の書き込みが画面に出るまで | 0.2 秒 | 0.9 秒 | 1.0 秒 | 0.5 秒 |
+| Host 側の再起動のあと | 4.7 秒で失敗を知り、5.5 秒で戻った | 4.7 秒・5.6 秒 | 4.1 秒・5.2 秒 | 4.1 秒・5.7 秒 |
+
+- 30 回・5 回ずつ、各 1 回の通し。どの経路でも、すべての要求が通った（再起動の直後の 1 回を除く）
+- 再起動のあとの最初の要求は、データチャネルが閉じたのを知って失敗し（「the tunnel dropped」）、次の要求で開き直して通った
+- 「TURN の中継」は、Mac と Pixel 6 が同じ家の Wi‑Fi にいるまま、中継だけを使わせたもの。携帯の回線で家の外からつないではいない
+
+結果は [results/tunnel-check.json](results/tunnel-check.json)。
+
+### gpt-6.2-sol に流した結果
+
+TURN の中継だけのトンネルで（macOS）、「家の PC にある写真を、スマホで見られるアルバムにして。気に入った写真には印を付けられて、その印は家族みんなで共有したい。」
+
+- 4.3 分、道具 23 回、出力 9,334 トークン（入力 535,446、うち 484,864 はキャッシュ）
+- `host_http` で `GET /` を見てから、web の要素 1 つ（HTML 17,167 字）で「家族のアルバム」を組んだ。スクリプトは使わず、写真は `<img src="host://photos/...">`、
+  お気に入りは `host://kv/family-album-favorite-v1-<写真>` に `PUT` し、数秒ごとに読み直す。Part 18 のような中継は組まなかった
+- 9 枚の写真の取得（52 回）とお気に入りの書き込みは、すべて TURN の中継を通った。保存したあと、別の端末として Host にお気に入りを書くと、3 秒で画面の数が 1 になった（[scenes/family-album.json](scenes/family-album.json)、[results/tunnel-sol.json](results/tunnel-sol.json)）
+
+![Sol が作った家族のアルバム（TURN の中継越し）](results/tunnel-sol-album.jpg)
+
+### 分かった制約
+
+- 要求の本文は 1 回 192 KB まで（データチャネルの 1 つの通信に収める。base64 で 4/3 倍になる）。答えは断片に分けるので、大きくてもよい
+- 最初のつなぎは lab の HTTP。Spirits Garden のシグナリング・中継チケット・つなぎ直しには載せていない。iOS・Windows（build もしていない）、携帯の回線は見ていない
+- Host から画面へ知らせる口はまだ無く、画面のほうから読みに行く
 
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
@@ -964,7 +1025,7 @@ Host を直し、中継の失敗の文も「届かない」と決めつけない
 
 ## 次の一手（この lab の結果から）
 
-Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18 で作った。残り:
+Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18、その WebRTC のトンネルは Part 19 で作った。残り:
 
 1. **スマートフォンで spirit を動かす**（別のマシンの spirit から端末のキャンバスを動かす形。この lab の範囲外）
 2. **安全領域（ノッチ・ホームバー）を渡す。** 大きさと向きは Part 5 で渡すようにした。スマートフォンでは、隠れる部分を避けるための余白も要る
@@ -977,7 +1038,7 @@ Part 1 で挙げた「押したときの結果を宣言する」「時間の並�
 9. **3D をスマートフォンで。** 物理の空・粒子・モデルの重さと、VRM 5 体（約 1.4 GB）のメモリを、iPhone・Android の実機で確かめる。Part 12 の「5 fps へ落ちて戻らない」は、窓の位置（Part 15）で起きるかを確かめて閉じる
 10. **体とモーションを spirit に使わせる。** 5 体の配役・見る先・モーションの選び方を spirit に任せた場面を作らせる。配布の VRMA（表情・視線のトラック付き）を足して比べる
 11. **骨で動くモデル・手の形・母音の口。** 骨入りの glTF の当たり判定、指のポーズ、`ih`・`ou`・`ee`・`oh` の口（Part 16 の前にまとめた「VRM でできる表現」の残り）
-12. **Host への口を製品の形にする。** `HostLink` を Host とのデータチャネルに替え、遅さ・切れたとき・Host から押し出す知らせを決める。web のページの通信を Host だけに絞る。Host の上の受け口を spirit に書かせるかを決める
+12. **Host への口を Spirits Garden に載せる。** Part 19 のトンネルを、Spirits Garden の Host とのつながり（シグナリング・中継チケット・つなぎ直し）の上の 1 本のチャネルにする。Host から画面へ押し出す知らせを決める。Host の上の受け口を spirit に書かせるかを決める
 
 ## Run
 
@@ -1000,7 +1061,7 @@ Windows: `HOST=<ssh の宛先> tools/windows/send.sh` で送り、Windows の機
 iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`DEVICE=<adb serial> mise -C 2026/11/26/spirit-canvas run run-android`（spirit はつながらない。
 `python3 2026/11/26/spirit-canvas/check_device.py ios 8814` などで確かめる。Android は初回の `flutter run` で入ったあと、もう一度実行すると素材が写る）。
 
-環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、`HOST_URL`（家族の PC の代わり。空なら `sg.http` などは `no Host connected`）、
+環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、`HOST_URL`（家族の PC の代わり。空なら `sg.http` などは `no Host connected`）、`HOST_RTC`・`HOST_RTC_RELAY`（Part 19。`HOST_URL` より先に使う）、
 `VRM_PATH`・`VRMA_PATH`（既定は `work/assets`）、`ABBREVIATE_VIEW`（既定 `1`。`0` で SVG を全文返す、s1〜s7 の条件）。
 画面の右上の「見本」は、モデルを使わずに `demo_scene.dart` を置きます。
 作り置きは `scenes/`、spirit が保存した画面は `work/scenes/` に入ります。
@@ -1010,6 +1071,10 @@ iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`D
 チャットの中のキャンバス（Part 17）: `NO_SPIRIT=1 CONTROL_PORT=8813 START_MODE=chat mise run run > 2026/11/26/spirit-canvas/work/logs/chat-run.log` で起動し、`python3 2026/11/26/spirit-canvas/chat_check.py <名前> <ポート>`（窓だけを撮るので、ほかの窓の下でもよい）。
 
 家族の PC（Part 18）: `python3 2026/11/26/spirit-canvas/host_server.py 8820 &` で Host の代わりを立て、`HOST_URL=http://127.0.0.1:8820 NO_SPIRIT=1 CONTROL_PORT=8813 mise run run` で起動して、`python3 2026/11/26/spirit-canvas/host_check.py <名前> <ポート> 8820`（`HOST_PID=<host_server の番号>` を付けると、最後に Host を止めて確かめる）。
+
+WebRTC のトンネル（Part 19）: `host_server.py` に加えて、`set -a; . ~/src/github.com/kiarina/dotfiles-private/cloudflare/spirits-garden-turn.env; set +a; uv run 2026/11/26/spirit-canvas/host_peer.py 8821 http://127.0.0.1:8820 &`（TURN の鍵が無ければ STUN だけ）。
+`HOST_RTC=http://127.0.0.1:8821 [HOST_RTC_RELAY=1] NO_SPIRIT=1 CONTROL_PORT=8813 mise run run` で起動し、`python3 2026/11/26/spirit-canvas/tunnel_check.py <名前> <ポート> 8820 [host_peer を起こし直すコマンド]`。
+Android は `mise run run-android -- --dart-define=HOST_RTC=http://<この Mac の LAN のアドレス>:8821 [--dart-define=HOST_RTC_RELAY=1]`。
 
 モーション（Part 16）: `python3 2026/11/26/spirit-canvas/make_vrma_motions.py` が `work/assets/vrma/` に書く（`run` の既定の `VRMA_DIR`）。`motion_check.py <名前> <ポート> default <ファイル名> ...`。
 
@@ -1029,4 +1094,4 @@ Windows のデスクトップを撮るには `tools/windows/screen.vbs` を対�
 ## Dependencies
 
 `app/pubspec.lock` が解決した版。flutter_vrm は commit `6cdf97d`、flutter_scene はその lab と同じ upstream の commit `0e263be`（`dependency_overrides`）。
-flutter_svg 2.5、video_player 2.14、audioplayers 6.8、flutter_js 0.8.7（Part 2）、webview_flutter 4.14.1・webview_flutter_wkwebview 3.27.2（Part 4）、webview_flutter_android（Part 7）、webview_all_windows 1.5.2・webview_platform_interface 1.5.2・video_player_win 3.3.2（Part 8）、tts_pcm 0.2.0（Part 9）。
+flutter_svg 2.5、video_player 2.14、audioplayers 6.8、flutter_js 0.8.7（Part 2）、webview_flutter 4.14.1・webview_flutter_wkwebview 3.27.2（Part 4）、webview_flutter_android（Part 7）、webview_all_windows 1.5.2・webview_platform_interface 1.5.2・video_player_win 3.3.2（Part 8）、tts_pcm 0.2.0（Part 9）、flutter_webrtc 1.7.0（Part 19）。`host_peer.py` は aiortc・aiohttp（uv のスクリプトの依存）。

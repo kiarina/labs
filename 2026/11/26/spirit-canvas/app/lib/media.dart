@@ -43,6 +43,8 @@ const _defines = {
   'ABBREVIATE_VIEW': String.fromEnvironment('ABBREVIATE_VIEW'),
   'SELF_TEST': String.fromEnvironment('SELF_TEST'),
   'HOST_URL': String.fromEnvironment('HOST_URL'),
+  'HOST_RTC': String.fromEnvironment('HOST_RTC'),
+  'HOST_RTC_RELAY': String.fromEnvironment('HOST_RTC_RELAY'),
 };
 
 /// The media the spirit may show: files under MEDIA_DIR (the labs shared

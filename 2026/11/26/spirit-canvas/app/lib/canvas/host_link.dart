@@ -1,26 +1,47 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../media.dart';
 
-/// The way to the family's own PC (the Host), and nowhere else (Part 18).
+/// An answer from the Host.
+class HostAnswer {
+  HostAnswer(this.status, this.contentType, this.bytes);
+
+  final int status;
+  final String contentType;
+  final Uint8List bytes;
+}
+
+/// The way to the family's own PC (the Host), and nowhere else (Parts 18
+/// and 19).
 ///
-/// In Spirits Garden the phone reaches the Host over WebRTC; here the lab
-/// stands in for that tunnel with plain HTTP to `HOST_URL` (a web server on
-/// the PC, `host_server.py`). Scripts (`sg.http`), pages (`host://`) and the
-/// spirit (`host_http`) all go through [request], which takes a path only:
-/// what the canvas makes can read and write the family's PC, and cannot send
-/// anything to any other place.
+/// Scripts (`sg.http`), pages (`host://`) and the spirit (`host_http`) all
+/// go through [request] or [send], which take a path only. Two ways in:
+///
+/// - `HOST_RTC=<signal url>`: a WebRTC data channel to the Host's peer
+///   (`host_peer.py`), as Spirits Garden reaches the Host from a phone.
+///   `HOST_RTC_RELAY=1` uses TURN relays only (the way from outside home).
+/// - `HOST_URL=<url>`: plain HTTP to the Host's web server (same machine).
 class HostLink {
   HostLink._();
 
   static final instance = HostLink._();
 
   static const maxBody = 1 << 20;
-  static const timeout = Duration(seconds: 15);
+  static const timeout = Duration(seconds: 8);
 
   final _client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  late final _RtcTunnel? _rtc = switch (env('HOST_RTC')) {
+    '' => null,
+    final s => _RtcTunnel(
+      Uri.parse(s.endsWith('/') ? s : '$s/'),
+      relay: env('HOST_RTC_RELAY') == '1',
+    ),
+  };
 
   Uri? get base {
     final s = env('HOST_URL');
@@ -29,8 +50,16 @@ class HostLink {
     return u.path.endsWith('/') ? u : u.replace(path: '${u.path}/');
   }
 
+  bool get connected => _rtc != null || base != null;
+
+  /// How the last answers came: `rtc host>host`, `rtc relay>host`, `http`.
+  String get via => _rtc?.route ?? (base != null ? 'http' : 'none');
+
+  /// The tunnel's numbers (connects, last connect time, route).
+  Map<String, Object?> get stats => _rtc?.stats ?? {'via': via};
+
   /// `GET /notes`, `POST /notes` with a body... The answer:
-  /// `{status, ok, json?, text?, ms}`, or `{status: 0, ok: false, error}`.
+  /// `{status, ok, json?, text?, ms, via}`, or `{status: 0, ok: false, error}`.
   Future<Map<String, Object?>> request(
     String method,
     String path, {
@@ -38,40 +67,23 @@ class HostLink {
     String? contentType,
   }) async {
     final sw = Stopwatch()..start();
-    Map<String, Object?> fail(String error) => {
-      'status': 0,
-      'ok': false,
-      'error': error,
-      'ms': sw.elapsedMilliseconds,
-    };
-    final b = base;
-    if (b == null) return fail('no Host connected');
-    final uri = _resolve(b, path);
-    if (uri == null) return fail('a path on the Host only (like /notes)');
     try {
-      final req = await _client
-          .openUrl(method.toUpperCase(), uri)
-          .timeout(timeout);
-      if (body != null) {
-        final bytes = body is List<int>
-            ? body
-            : utf8.encode(body is String ? body : jsonEncode(body));
-        if (bytes.length > maxBody) return fail('body over 1 MB');
-        req.headers.contentType = contentType != null
-            ? ContentType.parse(contentType)
-            : body is String
-            ? ContentType.text
-            : ContentType.json;
-        req.contentLength = bytes.length;
-        req.add(bytes);
-      }
-      final res = await req.close().timeout(timeout);
-      final bytes = await res
-          .fold<List<int>>([], (a, c) => a..addAll(c))
-          .timeout(timeout);
-      final text = utf8.decode(bytes, allowMalformed: true);
+      final bytes = body == null
+          ? null
+          : body is List<int>
+          ? body
+          : utf8.encode(body is String ? body : jsonEncode(body));
+      final ct =
+          contentType ??
+          (body == null
+              ? null
+              : body is String
+              ? 'text/plain; charset=utf-8'
+              : 'application/json');
+      final a = await send(method, path, bytes, ct);
+      final text = utf8.decode(a.bytes, allowMalformed: true);
       Object? json;
-      if ((res.headers.contentType?.mimeType ?? '').contains('json')) {
+      if (a.contentType.contains('json')) {
         try {
           json = jsonDecode(text);
         } on Object {
@@ -79,50 +91,356 @@ class HostLink {
         }
       }
       return {
-        'status': res.statusCode,
-        'ok': res.statusCode >= 200 && res.statusCode < 300,
+        'status': a.status,
+        'ok': a.status >= 200 && a.status < 300,
         if (json != null) 'json': json else 'text': text,
         'ms': sw.elapsedMilliseconds,
+        'via': via,
       };
-    } on TimeoutException {
-      return fail('the Host did not answer in ${timeout.inSeconds} s');
     } on Object catch (e) {
-      return fail('the Host is not reachable ($e)');
+      return {
+        'status': 0,
+        'ok': false,
+        'error': '$e',
+        'ms': sw.elapsedMilliseconds,
+        'via': via,
+      };
     }
   }
 
-  /// The raw answer, for pages (`host://` through the page server).
-  Future<HttpClientResponse?> forward(
+  /// The raw answer (pages use it through `host://`). Throws a message.
+  Future<HostAnswer> send(
     String method,
     String path,
-    Stream<List<int>> body,
+    List<int>? body,
     String? contentType,
   ) async {
-    final b = base;
-    final uri = b == null ? null : _resolve(b, path);
-    if (uri == null) return null;
-    // Read it whole: a chunked body is not read by every server.
-    final bytes = await body.fold<List<int>>([], (a, c) => a..addAll(c));
-    if (bytes.length > maxBody) return null;
-    final req = await _client.openUrl(method, uri).timeout(timeout);
-    if (contentType != null) {
-      req.headers.set(HttpHeaders.contentTypeHeader, contentType);
+    final p = _checkPath(path);
+    if (body != null && body.length > maxBody) throw 'body over 1 MB';
+    final rtc = _rtc;
+    if (rtc != null) {
+      return rtc.send(method.toUpperCase(), p, body, contentType);
     }
-    req.contentLength = bytes.length;
-    req.add(bytes);
-    return req.close().timeout(timeout);
+    final b = base;
+    if (b == null) throw 'no Host connected';
+    final uri = b.resolve(p.substring(1));
+    try {
+      final req = await _client
+          .openUrl(method.toUpperCase(), uri)
+          .timeout(timeout);
+      if (body != null) {
+        if (contentType != null) {
+          req.headers.set(HttpHeaders.contentTypeHeader, contentType);
+        }
+        req.contentLength = body.length;
+        req.add(body);
+      }
+      final res = await req.close().timeout(timeout);
+      final bytes = await res
+          .fold<BytesBuilder>(BytesBuilder(), (a, c) => a..add(c))
+          .timeout(timeout);
+      return HostAnswer(
+        res.statusCode,
+        res.headers.contentType?.toString() ?? '',
+        bytes.takeBytes(),
+      );
+    } on TimeoutException {
+      throw 'the Host did not answer in ${timeout.inSeconds} s';
+    } on SocketException catch (e) {
+      throw 'the Host is not reachable (${e.message})';
+    }
   }
 
-  /// [path] under [b]; null if it would leave the Host.
-  static Uri? _resolve(Uri b, String path) {
+  /// [path] if it stays on the Host.
+  static String _checkPath(String path) {
     final p = path.trim();
     if (!p.startsWith('/') || p.startsWith('//') || p.contains('://')) {
-      return null;
+      throw 'a path on the Host only (like /notes)';
     }
-    final u = b.resolve(p.substring(1));
-    if (u.scheme != b.scheme || u.host != b.host || u.port != b.port) {
-      return null;
+    return p;
+  }
+}
+
+class _Pending {
+  _Pending(this.done);
+
+  final Completer<HostAnswer> done;
+  int? status;
+  String contentType = '';
+  int size = 0;
+  final bytes = BytesBuilder(copy: false);
+}
+
+/// One data channel `http` to the Host's peer: requests as JSON text,
+/// answers as a JSON head and binary pieces (4 bytes of request id, then
+/// the piece). Opened on the first request, opened again after it drops.
+class _RtcTunnel {
+  _RtcTunnel(this.signal, {required this.relay});
+
+  final Uri signal;
+  final bool relay;
+
+  RTCPeerConnection? _pc;
+  RTCDataChannel? _ch;
+  Future<void>? _opening;
+  final _pending = <int, _Pending>{};
+  var _next = 1;
+  var _connects = 0;
+  int? _connectMs;
+  String route = 'rtc (not connected)';
+  Map<String, int> _steps = {};
+  String? _lastDrop;
+
+  /// The largest request body sent in one message (base64 grows it by 4/3).
+  static const maxRequest = 192 << 10;
+
+  Map<String, Object?> get stats => {
+    'via': route,
+    'relay_only': relay,
+    'connects': _connects,
+    'connect_ms': _connectMs,
+    'last_drop': _lastDrop,
+    'connect_steps_ms': _steps,
+  };
+
+  Future<HostAnswer> send(
+    String method,
+    String path,
+    List<int>? body,
+    String? contentType,
+  ) async {
+    if (body != null && body.length > maxRequest) {
+      throw 'body over ${maxRequest >> 10} KB over the tunnel';
     }
-    return u;
+    if (_ch == null) {
+      await (_opening ??= _open().whenComplete(() => _opening = null));
+    }
+    final ch = _ch;
+    if (ch == null) throw 'the Host is not reachable (no tunnel)';
+    final id = _next++;
+    final p = _pending[id] = _Pending(Completer());
+    await ch.send(
+      RTCDataChannelMessage(
+        jsonEncode({
+          'id': id,
+          'method': method,
+          'path': path,
+          'ctype': ?contentType,
+          if (body != null) 'body': base64Encode(body),
+        }),
+      ),
+    );
+    return p.done.future.timeout(
+      HostLink.timeout,
+      onTimeout: () {
+        _pending.remove(id);
+        // A tunnel that stopped answering (the Host's peer restarted, the
+        // network changed) is opened again on the next request, instead of
+        // waiting for ICE to call it failed.
+        final pc = _pc;
+        if (pc != null) _drop(pc, 'no answer');
+        throw 'the Host did not answer in ${HostLink.timeout.inSeconds} s';
+      },
+    );
+  }
+
+  Future<void> _open() async {
+    final sw = Stopwatch()..start();
+    route = 'rtc (connecting)';
+    final ice =
+        (jsonDecode(await _http('GET', signal.resolve('ice')))
+                as Map)['iceServers']
+            as List;
+    final steps = <String, int>{'ice_servers': sw.elapsedMilliseconds};
+    final pc = await createPeerConnection({
+      'iceServers': ice,
+      'iceTransportPolicy': relay ? 'relay' : 'all',
+      'sdpSemantics': 'unified-plan',
+    });
+    final ch = await pc.createDataChannel(
+      'http',
+      RTCDataChannelInit()..ordered = true,
+    );
+    final opened = Completer<void>();
+    ch.onDataChannelState = (s) {
+      if (s == RTCDataChannelState.RTCDataChannelOpen && !opened.isCompleted) {
+        opened.complete();
+      }
+      if (s == RTCDataChannelState.RTCDataChannelClosed) {
+        _drop(pc, 'channel closed');
+      }
+    };
+    ch.onMessage = _onMessage;
+    pc.onConnectionState = (s) {
+      if (s == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          s == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+        _drop(pc, 'connection $s');
+      }
+    };
+    // Trickle: the offer goes once the first candidates are in (or after
+    // 1.5 s), the rest follow through /candidate. Waiting for all of them
+    // took 8 s with every interface asking the TURN server.
+    final early = <RTCIceCandidate>[];
+    String? peerId;
+    var ended = false;
+    final first = Completer<void>();
+    Future<void> trickle(RTCIceCandidate? c) => _http(
+      'POST',
+      signal.resolve('candidate'),
+      jsonEncode({
+        'id': peerId,
+        'candidate': c?.candidate,
+        'sdpMid': c?.sdpMid,
+        'sdpMLineIndex': c?.sdpMLineIndex,
+      }),
+    ).catchError((Object _) => '');
+    pc.onIceCandidate = (c) {
+      if (c.candidate == null || c.candidate!.isEmpty) return;
+      if (peerId == null) {
+        early.add(c);
+        if (!first.isCompleted) {
+          Timer(const Duration(milliseconds: 300), () {
+            if (!first.isCompleted) first.complete();
+          });
+        }
+      } else {
+        unawaited(trickle(c));
+      }
+    };
+    pc.onIceGatheringState = (s) {
+      if (s != RTCIceGatheringState.RTCIceGatheringStateComplete) return;
+      if (!first.isCompleted) first.complete();
+      ended = true;
+      if (peerId != null) unawaited(trickle(null));
+    };
+    await pc.setLocalDescription(await pc.createOffer());
+    await first.future.timeout(
+      const Duration(milliseconds: 1500),
+      onTimeout: () {},
+    );
+    steps['gathered'] = sw.elapsedMilliseconds;
+    final local = await pc.getLocalDescription();
+    final ans = jsonDecode(
+      await _http(
+        'POST',
+        signal.resolve('offer'),
+        jsonEncode({'sdp': local!.sdp, 'type': local.type, 'iceServers': ice}),
+      ),
+    ) as Map;
+    steps['answered'] = sw.elapsedMilliseconds;
+    await pc.setRemoteDescription(
+      RTCSessionDescription(ans['sdp'] as String, ans['type'] as String),
+    );
+    peerId = ans['id'] as String;
+    // Candidates already in the offer are sent again; the Host skips none
+    // of them, and a repeat does no harm.
+    for (final c in early) {
+      unawaited(trickle(c));
+    }
+    if (ended) unawaited(trickle(null));
+    try {
+      await opened.future.timeout(const Duration(seconds: 20));
+    } on TimeoutException {
+      await pc.close();
+      route = 'rtc (could not connect)';
+      throw 'the Host is not reachable (no route in 20 s)';
+    }
+    _pc = pc;
+    _ch = ch;
+    _connects++;
+    _connectMs = sw.elapsedMilliseconds;
+    _steps = {...steps, 'open': sw.elapsedMilliseconds};
+    route = await _route(pc);
+  }
+
+  void _drop(RTCPeerConnection pc, String why) {
+    if (_pc != pc) return;
+    _lastDrop = why;
+    _pc = null;
+    _ch = null;
+    route = 'rtc (dropped: $why)';
+    for (final p in _pending.values) {
+      if (!p.done.isCompleted) {
+        p.done.completeError('the tunnel dropped ($why)');
+      }
+    }
+    _pending.clear();
+    unawaited(pc.close());
+  }
+
+  void _onMessage(RTCDataChannelMessage m) {
+    if (!m.isBinary) {
+      final h = (jsonDecode(m.text) as Map).cast<String, dynamic>();
+      final p = _pending[h['id'] as int];
+      if (p == null) return;
+      p
+        ..status = h['status'] as int
+        ..contentType = h['ctype'] as String? ?? ''
+        ..size = h['size'] as int;
+      _finishIfWhole(h['id'] as int, p);
+      return;
+    }
+    final b = m.binary;
+    if (b.length < 4) return;
+    final id = ByteData.sublistView(b, 0, 4).getUint32(0);
+    final p = _pending[id];
+    if (p == null) return;
+    p.bytes.add(Uint8List.sublistView(b, 4));
+    _finishIfWhole(id, p);
+  }
+
+  void _finishIfWhole(int id, _Pending p) {
+    final status = p.status;
+    if (status == null || p.bytes.length < p.size) return;
+    _pending.remove(id);
+    p.done.complete(HostAnswer(status, p.contentType, p.bytes.takeBytes()));
+  }
+
+  /// "rtc relay>host 23 ms": the local and remote candidate types of the
+  /// pair in use, and its round trip.
+  static Future<String> _route(RTCPeerConnection pc) async {
+    try {
+      final stats = await pc.getStats();
+      final byId = {for (final r in stats) r.id: r};
+      StatsReport? pair;
+      for (final r in stats) {
+        if (r.type == 'transport') {
+          pair = byId[r.values['selectedCandidatePairId']];
+        }
+      }
+      pair ??= stats
+          .where(
+            (r) =>
+                r.type == 'candidate-pair' &&
+                r.values['nominated'] == true &&
+                r.values['state'] == 'succeeded',
+          )
+          .firstOrNull;
+      if (pair == null) return 'rtc';
+      final l = byId[pair.values['localCandidateId']]?.values['candidateType'];
+      final rr =
+          byId[pair.values['remoteCandidateId']]?.values['candidateType'];
+      final rtt = pair.values['currentRoundTripTime'];
+      return 'rtc $l>$rr${rtt is num ? ' ${(rtt * 1000).round()} ms' : ''}';
+    } on Object {
+      return 'rtc';
+    }
+  }
+
+  static Future<String> _http(String method, Uri uri, [String? body]) async {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final req = await c.openUrl(method, uri);
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.write(body);
+      }
+      final res = await req.close();
+      final text = await res.transform(utf8.decoder).join();
+      if (res.statusCode != 200) throw 'signal $uri: ${res.statusCode} $text';
+      return text;
+    } finally {
+      c.close();
+    }
   }
 }

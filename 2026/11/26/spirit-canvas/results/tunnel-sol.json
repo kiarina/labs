@@ -1,0 +1,15 @@
+{
+ "prompt": "家の PC にある写真を、スマホで見られるアルバムにして。気に入った写真には印を付けられて、その印は家族みんなで共有したい。",
+ "link": "macOS app, HOST_RTC with HOST_RTC_RELAY=1 (TURN relay>relay)",
+ "seconds": 260.0,
+ "tools": 23,
+ "usage": {
+  "input": 535446,
+  "cached": 484864,
+  "output": 9334
+ },
+ "made": "one web element (17,167 chars of HTML), no script: photos as <img src=host://photos/...>, favorites as PUT host://kv/family-album-favorite-v1-<photo>, re-read every few seconds",
+ "photo_requests_over_the_tunnel": 52,
+ "another_device": "a favorite PUT straight on the Host showed on the album in 3 s",
+ "saved": "family-album"
+}

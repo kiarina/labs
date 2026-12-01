@@ -1,0 +1,394 @@
+{
+ "mac-direct": {
+  "device_port": 8813,
+  "first": {
+   "status": 200,
+   "ok": true,
+   "ms": 795,
+   "via": "rtc host>host 1 ms",
+   "wall_ms": 819
+  },
+  "link": {
+   "via": "rtc host>host 1 ms",
+   "relay_only": false,
+   "connects": 1,
+   "connect_ms": 768,
+   "last_drop": null,
+   "connect_steps_ms": {
+    "ice_servers": 94,
+    "gathered": 504,
+    "answered": 588,
+    "open": 768
+   }
+  },
+  "small": {
+   "ok": 30,
+   "of": 30,
+   "median_ms": 2.0,
+   "p90_ms": 2,
+   "min_ms": 1,
+   "max_ms": 3
+  },
+  "photo": [
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 19
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 20
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 13
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 13
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 12
+   }
+  ],
+  "writes_ms": [
+   5,
+   2,
+   1,
+   2,
+   1,
+   1,
+   1,
+   2,
+   1,
+   2
+  ],
+  "other_followed_s": 0.2,
+  "after_restart": [
+   {
+    "at_s": 4.7,
+    "ok": false,
+    "ms": 4692,
+    "error": "the tunnel dropped (no answer)"
+   },
+   {
+    "at_s": 5.5,
+    "ok": true,
+    "ms": 833,
+    "error": ""
+   }
+  ],
+  "link_after_restart": {
+   "via": "rtc host>host 2 ms",
+   "relay_only": false,
+   "connects": 2,
+   "connect_ms": 820,
+   "last_drop": "no answer",
+   "connect_steps_ms": {
+    "ice_servers": 305,
+    "gathered": 615,
+    "answered": 652,
+    "open": 820
+   }
+  }
+ },
+ "mac-relay": {
+  "device_port": 8813,
+  "first": {
+   "status": 200,
+   "ok": true,
+   "ms": 1301,
+   "via": "rtc relay>relay 81 ms",
+   "wall_ms": 1331
+  },
+  "link": {
+   "via": "rtc relay>relay 81 ms",
+   "relay_only": true,
+   "connects": 1,
+   "connect_ms": 1280,
+   "last_drop": null,
+   "connect_steps_ms": {
+    "ice_servers": 62,
+    "gathered": 531,
+    "answered": 561,
+    "open": 1280
+   }
+  },
+  "small": {
+   "ok": 30,
+   "of": 30,
+   "median_ms": 14.0,
+   "p90_ms": 16,
+   "min_ms": 12,
+   "max_ms": 103
+  },
+  "photo": [
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 175
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 96
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 200
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 115
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 112
+   }
+  ],
+  "writes_ms": [
+   16,
+   14,
+   14,
+   18,
+   26,
+   18,
+   15,
+   14,
+   23,
+   14
+  ],
+  "other_followed_s": 0.9,
+  "after_restart": [
+   {
+    "at_s": 4.7,
+    "ok": false,
+    "ms": 4712,
+    "error": "the tunnel dropped (no answer)"
+   },
+   {
+    "at_s": 5.6,
+    "ok": true,
+    "ms": 842,
+    "error": ""
+   }
+  ],
+  "link_after_restart": {
+   "via": "rtc relay>relay 11 ms",
+   "relay_only": true,
+   "connects": 2,
+   "connect_ms": 828,
+   "last_drop": "no answer",
+   "connect_steps_ms": {
+    "ice_servers": 55,
+    "gathered": 517,
+    "answered": 548,
+    "open": 828
+   }
+  }
+ },
+ "pixel6-direct": {
+  "device_port": 8815,
+  "first": {
+   "status": 200,
+   "ok": true,
+   "ms": 1149,
+   "via": "rtc srflx>host 13 ms",
+   "wall_ms": 1415
+  },
+  "link": {
+   "via": "rtc srflx>host 13 ms",
+   "relay_only": false,
+   "connects": 1,
+   "connect_ms": 1028,
+   "last_drop": null,
+   "connect_steps_ms": {
+    "ice_servers": 168,
+    "gathered": 632,
+    "answered": 735,
+    "open": 1028
+   }
+  },
+  "small": {
+   "ok": 30,
+   "of": 30,
+   "median_ms": 16.0,
+   "p90_ms": 26,
+   "min_ms": 8,
+   "max_ms": 109
+  },
+  "photo": [
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 214
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 128
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 69
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 67
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 63
+   }
+  ],
+  "writes_ms": [
+   118,
+   17,
+   13,
+   11,
+   11,
+   14,
+   11,
+   11,
+   9,
+   11
+  ],
+  "other_followed_s": 1.0,
+  "after_restart": [
+   {
+    "at_s": 4.1,
+    "ok": false,
+    "ms": 3995,
+    "error": "the tunnel dropped (no answer)"
+   },
+   {
+    "at_s": 5.2,
+    "ok": true,
+    "ms": 1022,
+    "error": ""
+   }
+  ],
+  "link_after_restart": {
+   "via": "rtc srflx>host 10 ms",
+   "relay_only": false,
+   "connects": 2,
+   "connect_ms": 995,
+   "last_drop": "no answer",
+   "connect_steps_ms": {
+    "ice_servers": 221,
+    "gathered": 668,
+    "answered": 738,
+    "open": 995
+   }
+  }
+ },
+ "pixel6-relay": {
+  "device_port": 8815,
+  "first": {
+   "status": 200,
+   "ok": true,
+   "ms": 1217,
+   "via": "rtc relay>relay 13 ms",
+   "wall_ms": 1319
+  },
+  "link": {
+   "via": "rtc relay>relay 13 ms",
+   "relay_only": true,
+   "connects": 1,
+   "connect_ms": 1117,
+   "last_drop": null,
+   "connect_steps_ms": {
+    "ice_servers": 101,
+    "gathered": 649,
+    "answered": 748,
+    "open": 1117
+   }
+  },
+  "small": {
+   "ok": 30,
+   "of": 30,
+   "median_ms": 22.0,
+   "p90_ms": 26,
+   "min_ms": 16,
+   "max_ms": 106
+  },
+  "photo": [
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 208
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 147
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 215
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 123
+   },
+   {
+    "status": 200,
+    "bytes": 294342,
+    "ms": 131
+   }
+  ],
+  "writes_ms": [
+   34,
+   16,
+   17,
+   18,
+   20,
+   17,
+   17,
+   17,
+   18,
+   19
+  ],
+  "other_followed_s": 0.5,
+  "after_restart": [
+   {
+    "at_s": 4.1,
+    "ok": false,
+    "ms": 4009,
+    "error": "the tunnel dropped (no answer)"
+   },
+   {
+    "at_s": 5.7,
+    "ok": true,
+    "ms": 1560,
+    "error": ""
+   }
+  ],
+  "link_after_restart": {
+   "via": "rtc relay>relay 13 ms",
+   "relay_only": true,
+   "connects": 2,
+   "connect_ms": 1430,
+   "last_drop": "no answer",
+   "connect_steps_ms": {
+    "ice_servers": 98,
+    "gathered": 671,
+    "answered": 776,
+    "open": 1431
+   }
+  }
+ }
+}

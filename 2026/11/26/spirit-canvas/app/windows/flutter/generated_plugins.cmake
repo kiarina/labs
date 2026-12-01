@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
   flutter_js
+  flutter_webrtc
   tts_pcm
   video_player_win
   webview_all_windows

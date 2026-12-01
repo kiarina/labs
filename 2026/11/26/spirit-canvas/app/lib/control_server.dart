@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/scheduler.dart';
 
 import 'canvas/canvas_model.dart';
+import 'canvas/host_link.dart';
 import 'demo_scene.dart';
 import 'main.dart';
 import 'spirit.dart';
@@ -51,6 +52,7 @@ class ControlServer {
                   },
               ],
               'chat_canvas': ?app.chatCanvas?.title,
+              if (HostLink.instance.connected) 'host': HostLink.instance.stats,
               'canvas': app.canvas.describe(),
               'behaviors': app.behaviors.describe(),
               'notices': [for (final n in app.behaviors.notices) n.line],

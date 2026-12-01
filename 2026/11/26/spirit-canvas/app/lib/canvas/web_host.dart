@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -136,25 +137,25 @@ class WebHost {
       } else if (segs.isNotEmpty && segs[0] == 'host') {
         final path =
             '/${segs.skip(1).join('/')}${req.uri.hasQuery ? '?${req.uri.query}' : ''}';
-        Object? error;
-        final r = await HostLink.instance
-            .forward(req.method, path, req, req.headers.value('content-type'))
-            .catchError((Object e) {
-              error = e;
-              return null;
-            });
-        if (r == null) {
-          res.statusCode = HttpStatus.badGateway;
-          res.write(
-            error == null
-                ? 'not a path on the Host, or a body over 1 MB'
-                : 'the Host did not answer ($error)',
+        try {
+          final body = await req.fold<BytesBuilder>(
+            BytesBuilder(),
+            (a, c) => a..add(c),
           );
-        } else {
-          res.statusCode = r.statusCode;
-          final ct = r.headers.contentType;
-          if (ct != null) res.headers.contentType = ct;
-          await res.addStream(r);
+          final a = await HostLink.instance.send(
+            req.method,
+            path,
+            body.isEmpty ? null : body.takeBytes(),
+            req.headers.value('content-type'),
+          );
+          res.statusCode = a.status;
+          if (a.contentType.isNotEmpty) {
+            res.headers.set(HttpHeaders.contentTypeHeader, a.contentType);
+          }
+          res.add(a.bytes);
+        } on Object catch (e) {
+          res.statusCode = HttpStatus.badGateway;
+          res.write('$e');
         }
       } else if (segs.isNotEmpty && segs[0] == 'asset') {
         final name = segs.skip(1).join('/');
