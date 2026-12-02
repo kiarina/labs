@@ -2,7 +2,7 @@
 # Grows one small app with the spirit over five turns (Part 21), with pages
 # and scripts as files (SCENE_FILES=1) or inside the JSON (SCENE_FILES=0).
 # Each turn is recorded by drive.py under work/logs/grow-<form>-<n>.*
-# usage: grow_check.sh files|grep|batch|inside [port]  (all but inside use files; the name keeps the runs apart)
+# usage: grow_check.sh files|grep|batch|whole|inside [port]  (all but inside use files; the name keeps the runs apart)
 set -euo pipefail
 cd "$(dirname "$0")"
 form="$1"; port="${2:-8813}"
