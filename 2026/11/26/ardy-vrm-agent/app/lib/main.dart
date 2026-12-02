@@ -93,6 +93,21 @@ class _HomePageState extends State<HomePage>
   LoopbackServer? server;
   ArdyBridge? bridge;
   MotionDirector? director;
+
+  /// Every avatar and its director (the first ones are [avatar] and
+  /// [director]). AVATARS=n puts n bodies side by side, each on its own
+  /// generation stream.
+  final avatars = <VrmAvatar>[];
+  final directors = <MotionDirector>[];
+  static const _extraMotions = [
+    'A person waves with the right hand.',
+    'A person walks forward in a circle.',
+    'A person jumps with both arms raised.',
+    'A person dances energetically.',
+    'A person stretches both arms over the head.',
+    'A person sits down and rests.',
+    'A person looks around, turning the head.',
+  ];
   Agent? agent;
   HttpServer? control;
   final log = <String>[];
@@ -173,18 +188,34 @@ class _HomePageState extends State<HomePage>
       setState(() => status = 'VRM_PATH is not set or missing: $vrmPath');
       return;
     }
-    final a = await VrmAvatar.fromBytes(await File(vrmPath).readAsBytes());
-    scene.add(a.root);
-    a.update(0);
+    final vrmBytes = await File(vrmPath).readAsBytes();
+    final count =
+        (int.tryParse(Platform.environment['AVATARS'] ?? '') ?? 1).clamp(1, 16);
+    for (var i = 0; i < count; i++) {
+      final one = await VrmAvatar.fromBytes(vrmBytes);
+      // Side by side along x, 1.5 m apart, centered.
+      one.root.localTransform = vm.Matrix4.translation(
+        vm.Vector3((i - (count - 1) / 2) * 1.5, 0, 0),
+      );
+      scene.add(one.root);
+      one.update(0);
+      avatars.add(one);
+    }
+    final a = avatars.first;
     setState(() => avatar = a);
-    _log('vrm: ${a.meta.name}');
+    _log('vrm: ${a.meta.name} x$count');
 
     final webDir = Platform.environment['WEB_DIR'] ?? '';
     final s = LoopbackServer(webDir);
     await s.start();
     server = s;
     final b = ArdyBridge(s.origin.resolve('index.html'))..create();
-    final d = MotionDirector(b);
+    for (var i = 0; i < avatars.length; i++) {
+      directors.add(
+        MotionDirector(b, stream: avatars.length == 1 ? '' : 's$i'),
+      );
+    }
+    final d = directors.first;
     bridge = b;
     director = d;
     d.addListener(() => setState(() {}));
@@ -196,7 +227,9 @@ class _HomePageState extends State<HomePage>
   final _loadStarted = DateTime.now();
 
   Future<void> _onBridgeEvent(Map<String, dynamic> e, VrmAvatar a) async {
-    director?.onEvent(e);
+    for (final d in directors) {
+      d.onEvent(e);
+    }
     switch (e['type']) {
       case 'page':
         _log('page: webgpu=${e['webgpu']} secure=${e['secure']}');
@@ -235,6 +268,11 @@ class _HomePageState extends State<HomePage>
         director!.setPrompt(
           Platform.environment['FIRST_MOTION'] ?? 'A person stands idle.',
         );
+        for (var i = 1; i < directors.length; i++) {
+          directors[i].setPrompt(
+            _extraMotions[(i - 1) % _extraMotions.length],
+          );
+        }
       case 'complete':
         final t = e['timingsMs'] as Map?;
         _log(
@@ -298,8 +336,15 @@ class _HomePageState extends State<HomePage>
             res.headers.contentType = ContentType.json;
             res.write(jsonEncode(_statusJson()));
           case '/motion':
-            director?.setPrompt(body);
-            res.write('ok');
+            // ?stream=<index> picks the avatar (default the first).
+            final i = int.tryParse(req.uri.queryParameters['stream'] ?? '') ?? 0;
+            if (i < 0 || i >= directors.length) {
+              res.statusCode = 400;
+              res.write('no stream $i');
+            } else {
+              directors[i].setPrompt(body);
+              res.write('ok');
+            }
           case '/chat':
             await agent?.send(body, role: 'user');
             res.write('ok');
@@ -334,6 +379,19 @@ class _HomePageState extends State<HomePage>
       'stalls': d?.stalls,
       'stallSeconds': d?.stallSeconds.toStringAsFixed(2),
       'records': [for (final r in d?.records ?? <GenerationRecord>[]) r.toJson()],
+      'streams': [
+        for (final m in directors)
+          {
+            'stream': m.stream,
+            'prompt': m.prompt,
+            'frameCount': m.frameCount,
+            'playhead': m.playhead.toStringAsFixed(1),
+            'stalls': m.stalls,
+            'stallSeconds': m.stallSeconds.toStringAsFixed(2),
+            'records': [for (final r in m.records) r.toJson()],
+            'all': [for (final r in m.allRecords) r.toJson()],
+          },
+      ],
       'agent': {
         'model': agent?.model,
         'running': agent?.running,
@@ -388,15 +446,23 @@ class _HomePageState extends State<HomePage>
     }
     final a = avatar;
     if (a == null) return;
-    director?.update(dt, a);
-    a.mtoonLighting.fromScene(scene);
-    a.update(dt, camera: camera);
-    final hips = a.humanoid.worldPosition(VrmHumanBone.hips);
+    for (var i = 0; i < avatars.length; i++) {
+      final one = avatars[i];
+      if (i < directors.length) directors[i].update(dt, one);
+      one.mtoonLighting.fromScene(scene);
+      one.update(dt, camera: camera);
+    }
+    // One body: follow its hips. Several: a fixed view of the whole row.
+    final hips = avatars.length == 1
+        ? a.humanoid.worldPosition(VrmHumanBone.hips)
+        : vm.Vector3.zero();
     if (hips != null) {
       final target = vm.Vector3(hips.x, 0.9, hips.z);
       _focus += (target - _focus) * math.min(1.0, dt * 3);
     }
-    final eye = _focus + vm.Vector3(math.sin(yaw), 0.25, -math.cos(yaw)) * 4.2;
+    final distance = math.max(4.2, avatars.length * 1.9);
+    final eye =
+        _focus + vm.Vector3(math.sin(yaw), 0.25, -math.cos(yaw)) * distance;
     camera
       ..position = eye
       ..target = _focus;

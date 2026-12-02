@@ -37,6 +37,8 @@ type Command =
   | { type: "load"; presentBones: string[]; hipsHeight: number }
   | {
       type: "generate";
+      /** One generation session per stream (avatar); "" is the default. */
+      stream?: string;
       mode: GenerationMode;
       prompt: string;
       seed?: number;
@@ -62,8 +64,32 @@ let manifest: BrowserModelManifest | null = null;
 let plan: VrmRetargetPlan | null = null;
 let pendingLoad: { presentBones: string[]; hipsHeight: number } | null = null;
 let loadStartedAt = 0;
-let activeGeneration: { id: string; mode: GenerationMode; startedAt: number } | null =
-  null;
+interface Generation {
+  id: string;
+  stream: string;
+  mode: GenerationMode;
+  enqueuedAt: number;
+  startedAt: number;
+  message: Record<string, unknown>;
+}
+
+// The worker runs one generation at a time; requests from every stream wait
+// here in arrival order (first in, first out).
+let activeGeneration: Generation | null = null;
+const queue: Generation[] = [];
+
+function startNext(): void {
+  if (activeGeneration || queue.length === 0) return;
+  const next = queue.shift()!;
+  next.startedAt = performance.now();
+  activeGeneration = next;
+  worker.postMessage(next.message);
+}
+
+function finishActive(): void {
+  activeGeneration = null;
+  startNext();
+}
 
 function round(value: number): number {
   return Math.round(value * 1e5) / 1e5;
@@ -96,6 +122,7 @@ function emitChunk(chunk: RuntimeGenerationChunk, mode: GenerationMode): void {
   }
   send({
     type: "frames",
+    stream: activeGeneration?.stream ?? "",
     mode,
     startFrame: chunk.startFrame,
     fps: chunk.fps,
@@ -165,23 +192,33 @@ function onWorkerEvent(event: WorkerEvent): void {
     case "generationComplete":
       send({
         type: "complete",
+        stream: activeGeneration?.stream ?? "",
         mode: event.mode,
         generatedFrameCount: event.generatedFrameCount,
         sessionFrameCount: event.sessionFrameCount,
         wallMs: activeGeneration
           ? Math.round(performance.now() - activeGeneration.startedAt)
           : null,
+        queueMs: activeGeneration
+          ? Math.round(activeGeneration.startedAt - activeGeneration.enqueuedAt)
+          : null,
+        queued: queue.length,
         timingsMs: event.result.timingsMs,
       });
-      activeGeneration = null;
+      finishActive();
       break;
     case "cancelled":
-      send({ type: "cancelled" });
-      activeGeneration = null;
+      send({ type: "cancelled", stream: activeGeneration?.stream ?? "" });
+      finishActive();
       break;
     case "error":
-      send({ type: "error", requestId: event.requestId, error: event.error });
-      if (activeGeneration?.id === event.requestId) activeGeneration = null;
+      send({
+        type: "error",
+        stream: activeGeneration?.stream ?? "",
+        requestId: event.requestId,
+        error: event.error,
+      });
+      if (activeGeneration?.id === event.requestId) finishActive();
       break;
     default:
       break;
@@ -199,19 +236,27 @@ function run(command: Command): unknown {
       worker.postMessage({ type: "getWebGpuCapabilities", requestId: nextId("caps") });
       return { ok: true };
     case "generate": {
-      if (activeGeneration) return { ok: false, reason: "busy" };
       const id = nextId("gen");
-      activeGeneration = { id, mode: command.mode, startedAt: performance.now() };
-      worker.postMessage({
-        type: "generate",
-        requestId: id,
+      const stream = command.stream ?? "";
+      queue.push({
+        id,
+        stream,
         mode: command.mode,
-        prompt: command.prompt,
-        seed: command.seed ?? 0,
-        durationFrames: command.durationFrames ?? 40,
-        ...(command.mode === "branch" ? { branchFrame: command.branchFrame ?? 0 } : {}),
+        enqueuedAt: performance.now(),
+        startedAt: 0,
+        message: {
+          type: "generate",
+          requestId: id,
+          ...(stream === "" ? {} : { stream }),
+          mode: command.mode,
+          prompt: command.prompt,
+          seed: command.seed ?? 0,
+          durationFrames: command.durationFrames ?? 40,
+          ...(command.mode === "branch" ? { branchFrame: command.branchFrame ?? 0 } : {}),
+        },
       });
-      return { ok: true, requestId: id };
+      startNext();
+      return { ok: true, requestId: id, queued: queue.length };
     }
     case "cancel":
       if (activeGeneration) {

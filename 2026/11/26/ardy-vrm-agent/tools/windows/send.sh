@@ -15,6 +15,6 @@ ssh "$HOST" "if not exist \"${DEST//\//\\}\" mkdir \"${DEST//\//\\}\""
 COPYFILE_DISABLE=1 tar -czf - \
   --exclude app/build --exclude app/.dart_tool --exclude app/macos \
   --exclude app/flutter_scene_generated --exclude app/windows/flutter/ephemeral \
-  app tools web/dist \
+  app tools web/dist bench_streams.py \
   -C work/assets Seed-san.vrm |
   ssh "$HOST" "tar -xzf - -C ${DEST}"

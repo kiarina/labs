@@ -8,5 +8,7 @@ set VRM_PATH=%ROOT%\Seed-san.vrm
 set LOG_DIR=%ROOT%\logs
 set CONTROL_PORT=18795
 set AGENT=0
+rem AVATARS: the number in %%ROOT%%\avatars.txt, if there is one.
+if exist "%ROOT%\avatars.txt" set /p AVATARS=<"%ROOT%\avatars.txt"
 start "" "%ROOT%\app\build\windows\x64\runner\Release\ardy_vrm_agent.exe"
 >>"%ROOT%\logs\run.log" echo run=%ERRORLEVEL%

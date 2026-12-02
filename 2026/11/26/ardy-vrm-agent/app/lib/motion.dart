@@ -34,6 +34,9 @@ class GenerationRecord {
   int frames = 0;
   Map<String, dynamic>? timingsMs;
 
+  /// How long the request waited behind other streams' generations.
+  int? queueMs;
+
   Map<String, dynamic> toJson() => {
     'mode': mode,
     'prompt': prompt,
@@ -43,6 +46,7 @@ class GenerationRecord {
     'completeMs': completedAt?.difference(requestedAt).inMilliseconds,
     'visibleMs': visibleAt?.difference(requestedAt).inMilliseconds,
     'frames': frames,
+    'queueMs': queueMs,
     'timingsMs': timingsMs,
   };
 }
@@ -51,7 +55,14 @@ class GenerationRecord {
 /// ahead of playback (append), or from a little ahead of the playhead when
 /// the prompt changes (branch), like ARDY Mini's own app.
 class MotionDirector extends ChangeNotifier {
-  MotionDirector(this.bridge);
+  MotionDirector(this.bridge, {this.stream = ''});
+
+  /// This avatar's generation session in the page ("" is the default one).
+  /// Events of other streams are ignored.
+  final String stream;
+
+  /// Every generation of this stream, appends included (for throughput).
+  final allRecords = <GenerationRecord>[];
 
   final ArdyBridge bridge;
 
@@ -88,6 +99,8 @@ class MotionDirector extends ChangeNotifier {
   }
 
   void onEvent(Map<String, dynamic> e) {
+    final eventStream = e['stream'] as String?;
+    if (eventStream != null && eventStream != stream) return;
     switch (e['type']) {
       case 'loaded':
         loaded = true;
@@ -103,6 +116,7 @@ class MotionDirector extends ChangeNotifier {
         generating = false;
         _active?.completedAt = DateTime.now();
         _active?.timingsMs = (e['timingsMs'] as Map?)?.cast<String, dynamic>();
+        _active?.queueMs = (e['queueMs'] as num?)?.toInt();
         _active = null;
         _pump();
       case 'error' || 'cancelled':
@@ -168,9 +182,12 @@ class MotionDirector extends ChangeNotifier {
     generating = true;
     final record = GenerationRecord(mode, text, DateTime.now(), playhead);
     if (mode != 'append') records.add(record);
+    allRecords.add(record);
+    if (allRecords.length > 400) allRecords.removeAt(0);
     _active = record;
     final reply = await bridge.command({
       'type': 'generate',
+      if (stream.isNotEmpty) 'stream': stream,
       'mode': mode,
       'prompt': text,
       'seed': _seed,

@@ -60,6 +60,11 @@ export interface LoadModelCommand extends RequestMessage {
 export interface GenerateCommand extends RequestMessage {
   type: "generate";
   /**
+   * Modified for this lab: which generation session (one per avatar) the
+   * command continues. Omitted means the single default session.
+   */
+  stream?: string;
+  /**
    * Omitted by protocol-v1 clients. The worker treats an omitted mode as
    * "replace" and emits the legacy generationResult event after completion.
    */
@@ -513,6 +518,7 @@ function parseGenerate(
   return {
     type: "generate",
     requestId: id,
+    ...(typeof value.stream === "string" ? { stream: value.stream } : {}),
     ...(mode === undefined ? {} : { mode }),
     ...(branchFrame === undefined ? {} : { branchFrame }),
     prompt,

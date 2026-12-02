@@ -51,6 +51,9 @@ interface ActiveOperation {
 const port = self as unknown as WorkerPort;
 let runtime: BrowserArdyRuntime | null = null;
 let generationSession: BrowserArdyGenerationSession | null = null;
+// Modified for this lab: one generation session per stream (avatar), all on
+// the same loaded runtime. The default stream ("") is generationSession.
+const streamSessions = new Map<string, BrowserArdyGenerationSession>();
 let active: ActiveOperation | null = null;
 
 function post(event: WorkerEvent, transfer?: Transferable[]): void {
@@ -264,6 +267,7 @@ function load(command: Extract<WorkerCommand, { type: "loadModel" }>): void {
       await runtime.dispose();
       runtime = null;
       generationSession = null;
+      streamSessions.clear();
     }
     const loaded = await BrowserArdyRuntime.create(assets, {
       signal: operation.controller.signal,
@@ -316,6 +320,29 @@ function prepareGenerationSession(
   command: GenerateCommand,
   mode: GenerationMode,
 ): BrowserArdyGenerationSession {
+  const stream = command.stream ?? "";
+  if (stream !== "") {
+    let session = streamSessions.get(stream) ?? null;
+    const options = {
+      seed: command.seed,
+      initialTranslation: translationTuple(command.initialTranslation),
+      initialHeading: command.initialHeading,
+    };
+    if (mode === "replace") {
+      if (session === null) {
+        session = selectedRuntime.createGenerationSession(options);
+        streamSessions.set(stream, session);
+      } else {
+        session.reset(options);
+      }
+      return session;
+    }
+    if (session === null) {
+      throw new Error(`${mode} generation requires an existing session`);
+    }
+    if (mode === "branch") session.branch(command.branchFrame!);
+    return session;
+  }
   if (mode === "replace") {
     const options = {
       seed: command.seed,
@@ -478,6 +505,7 @@ async function dispose(
     await current.promise;
   }
   generationSession = null;
+  streamSessions.clear();
   if (runtime !== null) {
     await runtime.dispose();
     runtime = null;

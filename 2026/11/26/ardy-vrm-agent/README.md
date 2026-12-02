@@ -18,6 +18,7 @@ Flutter（macOS）のアプリで、LLM エージェント（Codex の thread）
 
 ## Answer
 
+- **同時に動かせる体の数は、Windows（RTX 3080 Ti）で 5 体、Mac（M1 Max）で 2 体まで**（[下の「同時に何体」](#同時に何体2026-12-02)）。1 つのモデルを読み込んだまま体ごとに生成の流れを持ち、生成は順番に回す
 - **Windows でも動いた**（[下の「Windows」](#windows2026-12-02)）。WebView2 でも WebGPU と `shader-f16` が使え、続きの 40 フレームは 0.24〜0.37 秒で、Mac の 3 倍ほど速かった
 - **動いた。** WKWebView の中で WebGPU が使え、`shader-f16` もあって fp16 版が選ばれた。モデルの 3 つの ONNX（約 650 MB）を読み込み、40 フレーム（20 FPS で 2 秒分）ずつ作り続けて、VRM の体が手を振る・跳ぶ・歩く・座る・踊った
 - **生成は再生より速い。** 最初の 1 回は 5.2〜6.1 秒（初回のシェーダーの準備などを含む）。続きの 40 フレームは 0.68〜1.3 秒（2 秒分の動き）で、再生が生成を待って止まったことは、窓が見えている間は 1 度もなかった
@@ -94,6 +95,31 @@ Windows で踏んだもの:
 - build と起動は ssh のセッションからではなく対話のスケジュールタスクで走らせる（`tools/windows/task.ps1`）。git の依存（flutter_vrm・flutter_scene）のために `PUB_CACHE` を短いパスの専用のものにする
 - ページの Cache Storage（モデル）は `%LOCALAPPDATA%\webview_all_windows\ardy_vrm_agent\EBWebView` に入った（約 830 MB）
 
+## 同時に何体（2026-12-02）
+
+`AVATARS=n` で n 体の VRM を並べ、体ごとに ARDY の生成の流れ（セッション）を 1 つずつ持たせた。モデルは 1 回だけ読み込み、ワーカーが生成を 1 回ずつ順番に（来た順に）回す。
+`bench_streams.py` で、(1) 動きを変えずに続きを作るだけの 20 秒（steady）、(2) 1.2 秒おきに順番に 1 体ずつ動きを変える 40〜60 秒（changes）を流し、再生が生成を待って止まった時間と、動きを変えてから画面に出るまでを測った（エージェントなし）。
+
+| 機 | 体数 | steady: 止まった時間（1 体あたり / 20 秒） | changes: 止まった時間（1 体あたり） | 指示 → 画面に出る（中央値・最大） | 1 回の生成 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Windows（RTX 3080 Ti） | 5 | 0 秒 | 0 秒 / 64 秒 | 0.89 秒・1.0 秒 | 0.24 秒 |
+| Windows（RTX 3080 Ti） | 8 | 0.02 秒 | 19〜20 秒 / 64 秒 | 2.6 秒・3.7 秒 | 0.26 秒 |
+| Mac（M1 Max） | 2 | 0 秒 | 2.7 秒 / 44 秒 | 1.5 秒・1.6 秒 | 0.67〜0.77 秒 |
+| Mac（M1 Max） | 3 | 2.1〜2.4 秒 | 12〜13 秒 / 44 秒 | 2.1 秒・2.3 秒 | 0.69〜0.74 秒 |
+| Mac（M1 Max） | 5 | 8.0〜8.7 秒 | 34〜37 秒 / 63 秒 | 3.4 秒・4.4 秒 | 0.67 秒 |
+
+- **1 回の生成（2 秒分）の時間で 2 秒を割った数が、ほぼそのまま上限になった。** 1 回の生成は体数で変わらず（Windows 0.24 秒・Mac 0.67〜0.77 秒）、順番待ちが体数に比例して伸びる。上限は Windows で約 8 体、Mac で約 3 体
+- **ただし動きを変えると、その体は 1 秒先から作り直すので、生成の量が増える**（作ってあった先の分を捨てる）。そのため、動きを頻繁に変えると上限より手前で止まり始める。1.2 秒おきに変えると、Windows は 5 体まで止まらず 8 体で 3 割ほど止まり、Mac は 2 体でも少し止まった（短い停止が 10 回ほど）
+- **Windows の 5 体は 1 体のときと変わらなかった**（指示 → 画面に出るまで中央値 0.89 秒）。Mac は 2 体で 1.5 秒、3 体で 2.1 秒と、待ちの分だけ遅れた
+- 描画は Windows の 5 体で 105〜122 fps、8 体で 76 fps（release build）。Mac は 2〜5 体とも 113〜120 fps（デバッグ build）
+- 並べた絵: [windows-5-avatars.jpg](results/windows-5-avatars.jpg)（窓の幅が狭く、両端の体は切れている）
+
+作りの変更:
+
+- 写した ARDY Mini の推論ワーカーと約束（`web/src/ardy/inference.worker.ts`・`runtime/protocol.ts`）に、`generate` の `stream`（体ごとのセッションの名前）を足した。無いときは元の 1 本のセッション
+- ページ（`web/src/main.ts`）は生成の頼みを来た順の待ち行列に入れ、1 回ずつワーカーへ渡す。結果に `stream` と待った時間（`queueMs`）を付けて返す
+- アプリは `AVATARS` の数だけ VRM を 1.5 m おきに並べ、体ごとに `MotionDirector`（`stream` は `s0`, `s1`, …）を持つ。制御用 API の `/motion?stream=<番号>` で体を選ぶ
+
 ## How it works
 
 ```text
@@ -125,6 +151,7 @@ CONTROL_PORT=18795 mise run run
 python3 drive.py 18795 work/frames/   # 別の端末で。会話を流して撮影と計測を出す
 ```
 
+- 同時に何体: `AVATARS=5 AGENT=0 CONTROL_PORT=18795 mise run run` で起動し、`python3 bench_streams.py 18795 --steady 20 --changes 60 --every 1.2`。Windows では `avatars.txt` に体数を書いてから `task.ps1 run`、Windows の機で同じ `bench_streams.py` を流す
 - VRM は `VRM_PATH`（既定は `work/assets/Seed-san.vrm`。Git に入れていない。VRoid の Seed-san など VRM 1.0 を置く）
 - エージェントのモデルは `MODEL`（既定 `gpt-6.1-terra`）、`EFFORT`（既定 `low`）。`AGENT=0` でエージェントなし（右の欄の「motion」に英文を直接入れられる）
 - Codex の CLI（`codex app-server`）とそのログインが要る。モデルの一覧は `~/.codex/models_cache.json` から読む
@@ -156,7 +183,7 @@ python3 drive.py 18795 work/frames/   # 別の端末で。会話を流して撮�
 
 ## ライセンス
 
-- `web/src/ardy/` は ARDY Mini（Apache-2.0、Copyright (c) 2026 intsuc。ARDY 本体は NVIDIA）から写したもの。`vrm-retarget.ts` は three-vrm の型の import を、この lab の中の別名に変えた。
+- `web/src/ardy/` は ARDY Mini（Apache-2.0、Copyright (c) 2026 intsuc。ARDY 本体は NVIDIA）から写したもの。`vrm-retarget.ts` は three-vrm の型の import を、この lab の中の別名に変えた。`inference.worker.ts`・`runtime/protocol.ts` には体ごとのセッション（`stream`）を足した。
   元の `LICENSE`・`NOTICE` と ONNX Runtime のライセンスは `web/notices/`
 - モデルの重みはこのリポジトリに含めず、実行時に Hugging Face から取る。モデルは複合の条件（動きのモデルとデコーダーは NVIDIA Open Model License、文のエンコーダーは all-MiniLM-L6-v2 由来で Apache-2.0、教師は Meta Llama 3）で、
   詳細はモデルのページの `MODEL_TERMS.md`。Licensed by NVIDIA Corporation under the NVIDIA Open Model License.
