@@ -1,4 +1,4 @@
-# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else, over a WebRTC tunnel with TURN relays; the Host pushes its changes so several devices share one screen
+# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else, over a WebRTC tunnel with TURN relays; the Host pushes its changes so several devices share one screen; saved screens keep pages and scripts as files the spirit edits in part
 
 チャットの画面に「キャンバス」のモードを足し、spirit（Codex の thread）が道具でキャンバスに好きなものを置けるかを確かめます。
 入力欄はそのままです。上の履歴の代わりに、spirit が文字・絵・3D の自分の姿・写真・動画・音声・ボタン・選択肢・入力欄を座標を決めて置き、
@@ -50,6 +50,8 @@
   Host 側が落ちても約 5 秒で張り直した。Sol は TURN の中継越しに、写真のアルバムと家族で共有するお気に入りを 4.3 分で作った（[Part 19](#part-19-家族の-pc-への口を-webrtc-のトンネルにする)）
 - **Part 20: Host から変化を押し出す口（スクリプトの `sg.on('host', …)`、ページの `sg.onHost`）を足した。** TURN の中継越しの 3 台（Mac 2 つ・iOS Simulator）で、変化が各端末に届いて Host へ返るまで中央値 11〜15 ms、
   3 台で同時に押した 30 回はすべて数えられ、全員の画面が同じ数になった。Sol は早押しクイズを 7.4 分で作り、3 台で同時に押した 3 問とも、全員の画面に同じ勝者が出た（[Part 20](#part-20-host-から変化を押し出す複数の端末で同じ画面)）
+- **Part 21: 保存した画面をフォルダにし、ページの HTML とスクリプトをファイルにした。** JSON は URI で指し、読み込むときに文字列へ戻してから今までどおり作る。spirit は `canvas_file` でファイルの一部を直し、その部分だけ読み直される。
+  ただ、Sol に同じアプリを 5 往復で育てさせると、JSON に入れたままの形のほうが速く安かった（直す 4 往復で 393 秒・出力 15,959 トークン、ファイルの形は 678 秒・23,518）。Sol は JSON の形でも、HTML を文字列で置き換えるスクリプトを自分で書き、ページを丸ごと送り直さなかった（[Part 21](#part-21-ページとスクリプトをファイルにする)）
 
 | | |
 | --- | --- |
@@ -1065,6 +1067,60 @@ TURN の中継だけのトンネルで（macOS）、「家族みんなが自分�
 - ping は 2 秒ごとに約 60 バイト、聞いている話題がある間だけ。Spirits Garden に載せるなら、今あるつながりの見張りと 1 つにする
 - 携帯の回線・実機（Pixel 6 も含む）・4 台以上は見ていない。Host と端末が同じ Mac の上なので、中継の往復は Cloudflare までの近い道
 
+## Part 21: ページとスクリプトをファイルにする
+
+オーナーの判断: HTML は CSS と JS を中に含んで 1 ファイルで完結させる。保存した画面の JSON には HTML とスクリプトを入れず、URI で指す。
+キャンバスを作る前にそれを取りに行って文字列へ戻し、今までと同じ形で作る。ねらいは、JSON の中にあると部分編集しづらいのを変えること。
+
+- **保存:** `canvas_save` は画面をフォルダ（`<名前>/scene.json`）にし、web の要素の HTML を `<要素の id>.html`、スクリプトを `<id>.js` に書き出す。JSON には `"html": "./family-quiz.html"`、`"scripts": {"game": "./game.js"}` と入る。
+  `host://` から取ったページは、変わっていなければ URI のまま残す
+- **読み込み:** `canvas_load` は、値の全体が `./…` か `host://…` の URI のときだけ参照として扱い、先にすべて取りに行って文字列に置き換えてから作る。それ以外は中身として扱うので、JSON 1 つの古い作り置きもそのまま開ける。
+  `canvas_put`・`canvas_update`・`canvas_script` にも URI を渡せる（今開いている画面のフォルダが `./` の起点）
+- **spirit の道具 `canvas_file`:** `list`・`read`（行番号つき、行の範囲も）・`edit`（そのまま写した一部を新しい文に置き換える。見つからない・何か所もあるときは断る）・`write`。直したファイルから来たページやスクリプトは、その場で読み直される。
+  `canvas_view` は長い HTML を「省略」の代わりに「`<画面>/<ファイル>` から、何文字。`canvas_file` で読む・直す」と返す
+- 指示文に「保存した画面はフォルダ。ページやスクリプトの一部を変えるときは、全体を送り直さず `canvas_file` で一部を置き換える」を足した（`SCENE_FILES=0` で前の形に戻す）
+
+### モデルなしの確認
+
+`files_check.py`: 早押しクイズ（JSON に HTML が入った 29,003 バイトの作り置き）を開き、フォルダとして保存し直し、フォルダから開き、ページとスクリプトの一部を直した。
+
+| 確かめたこと | 結果 |
+| --- | --- |
+| 保存し直したフォルダ | `scene.json` 1,526 バイト・`family-quiz.html` 26,229・`quiz-question-config.js` 279。JSON は `./family-quiz.html` と `./quiz-question-config.js` を指す |
+| フォルダから開く | 11 ms（ファイルを読むところから） |
+| ページの見出しを `canvas_file` の `edit` で直す | ページだけが読み直され、見出しが変わった。開き直しても変わったまま |
+| スクリプトの一部を直す | スクリプトだけが最初から動き直した |
+| 見つからない文・13 か所にある文・フォルダの外・作り置きへの書き込み | どれも断った（直し方の案内つき） |
+
+### Sol に同じアプリを 5 往復で育てさせる（ファイルの形と、JSON に入れたままの形）
+
+同じ 5 つの頼みを、新しい会話で 1 回ずつ流した（macOS、Host は無し）。「家族の買い物リストを作って保存して」→「品物ごとに数量を入れられるように」→「買った品物は下にまとめて薄く」→「全体を青系に」→「さっきの数量の入力はいらない」。
+
+| 往復 | ファイルの形: 秒・道具・出力（うち推論）・入力 | JSON の形: 秒・道具・出力（うち推論）・入力 |
+| --- | --- | --- |
+| 1 作る | 262 秒・31 回・8,988（3,072）・758,511 | 240 秒・34 回・8,721（1,749）・812,082 |
+| 2 数量 | 227 秒・15 回・8,836（3,918）・662,815 | 154 秒・13 回・6,329（2,092）・488,614 |
+| 3 下にまとめる | 178 秒・27 回・4,816（2,519）・1,448,900 | 102 秒・8 回・4,271（1,765）・373,096 |
+| 4 青系 | 137 秒・10 回・5,386（1,332）・673,157 | 63 秒・8 回・2,328（956）・409,681 |
+| 5 数量をなくす | 136 秒・15 回・4,480（1,101）・1,143,523 | 75 秒・8 回・3,031（734）・447,188 |
+| 直す 4 往復の合計 | 678 秒・出力 23,518・入力 3,928,395 | 393 秒・出力 15,959・入力 1,718,579 |
+
+- **どちらもページを丸ごと送り直さなかった。** ファイルの形では、直す往復ごとに `canvas_file` の `edit` を 2〜8 回使った
+- **JSON の形でも、Sol は自分で部分編集をした。** 使い捨てのスクリプトで `sg.element('shopping-list').html` を読み、文字列を置き換えて `sg.update` で戻し、保存した（色は「古い色 → 新しい色」の対応表で一括）。
+  HTML を自分の文脈に読み込まず、web のページの中を `canvas_web_eval` で調べてから置き換えていた
+- **ファイルの形が遅く重かったのは、読むほうだった。** 直す前に `canvas_file` の `read` で範囲を読んで確かめ、そのたびに HTML の一部（1 行に詰めた CSS など）が文脈に入り、入力が 2.3 倍になった。`scene.json` の背景色も `canvas_file` で直していた
+- 仕上がりはどちらも頼みどおり（青系・数量の欄なし・買ったものは下に薄く）。各 1 回なので、ばらつきは見ていない
+
+![5 往復目の画面（左: ファイルの形、右: JSON の形）](results/grow-final.jpg)
+
+結果は [results/files-check.json](results/files-check.json)。
+
+### 分かったこと
+
+- 部分編集の手段は、JSON の形でもスクリプトから作れてしまう。ファイルの形の値は、速さより、中身が普通のファイルとして見える・ほかの道具（人・git・差分）で扱えることのほう
+- spirit の読む量を減らす口が要る。たとえば `canvas_file` に「この文字列を含む行と前後だけ返す」（grep の形）を足し、範囲を広く読まずに直せるようにする。そのうえで同じ 5 往復を比べ直す
+- 保存したファイルを Host に置き、Part 20 の押し出しで全端末を読み直させる形は、まだ作っていない
+
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
 - spirit（モデル）込みで動かしたのは macOS と Windows。iOS（Simulator・iPad Air 4 の実機）と Android（Pixel 6）は、画面の側をモデルなしで確かめた（Part 7）。iPhone の実機は動かしていない。3D の世界（Part 11）は iPad の実機でも見ていない
@@ -1079,7 +1135,7 @@ TURN の中継だけのトンネルで（macOS）、「家族みんなが自分�
 
 ## 次の一手（この lab の結果から）
 
-Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18、その WebRTC のトンネルは Part 19、Host からの押し出しは Part 20 で作った。残り:
+Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18、その WebRTC のトンネルは Part 19、Host からの押し出しは Part 20、ページとスクリプトのファイル化は Part 21 で作った。残り:
 
 1. **スマートフォンで spirit を動かす**（別のマシンの spirit から端末のキャンバスを動かす形。この lab の範囲外）
 2. **安全領域（ノッチ・ホームバー）を渡す。** 大きさと向きは Part 5 で渡すようにした。スマートフォンでは、隠れる部分を避けるための余白も要る
@@ -1115,7 +1171,7 @@ Windows: `HOST=<ssh の宛先> tools/windows/send.sh` で送り、Windows の機
 iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`DEVICE=<adb serial> mise -C 2026/11/26/spirit-canvas run run-android`（spirit はつながらない。
 `python3 2026/11/26/spirit-canvas/check_device.py ios 8814` などで確かめる。Android は初回の `flutter run` で入ったあと、もう一度実行すると素材が写る）。
 
-環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、`HOST_URL`（家族の PC の代わり。空なら `sg.http` などは `no Host connected`）、`HOST_RTC`・`HOST_RTC_RELAY`（Part 19。`HOST_URL` より先に使う）、
+環境変数: `MODEL`（既定 `gpt-6.2-sol`）、`EFFORT`、`CONTROL_PORT`（既定 0 = 切る）、`START_MODE`（`canvas` / `chat`）、`NO_SPIRIT`（`1` で spirit を起こさない）、`HOST_URL`（家族の PC の代わり。空なら `sg.http` などは `no Host connected`）、`HOST_RTC`・`HOST_RTC_RELAY`（Part 19。`HOST_URL` より先に使う）、`SCENE_FILES`（既定 `1`。`0` で保存を JSON 1 つにし、`canvas_file` を渡さない）、
 `VRM_PATH`・`VRMA_PATH`（既定は `work/assets`）、`ABBREVIATE_VIEW`（既定 `1`。`0` で SVG を全文返す、s1〜s7 の条件）。
 画面の右上の「見本」は、モデルを使わずに `demo_scene.dart` を置きます。
 作り置きは `scenes/`、spirit が保存した画面は `work/scenes/` に入ります。
@@ -1133,6 +1189,9 @@ Android は `mise run run-android -- --dart-define=HOST_RTC=http://<この Mac �
 Host からの押し出し（Part 20）: Part 19 と同じく `host_server.py` と `host_peer.py` を立て、端末ごとに `CONTROL_PORT` を変えて起動し、
 `python3 2026/11/26/spirit-canvas/multi_check.py <名前> 8820 mac:8813 ios:8814 ... [--restart "<host_peer を起こし直すコマンド>"]`。
 Sol の早押しクイズは `python3 2026/11/26/spirit-canvas/play_check.py <名前> family-buzzer mac:8813 ios:8814 ...`。
+
+ページとスクリプトのファイル（Part 21）: `NO_SPIRIT=1 CONTROL_PORT=8813 mise run run` で起動し、`python3 2026/11/26/spirit-canvas/files_check.py <名前> <ポート>`。
+Sol で 5 往復育てる比べは `2026/11/26/spirit-canvas/grow_check.sh files|inside`（`SCENE_FILES=1|0`）、まとめは `python3 grow_summary.py files|inside`。
 
 モーション（Part 16）: `python3 2026/11/26/spirit-canvas/make_vrma_motions.py` が `work/assets/vrma/` に書く（`run` の既定の `VRMA_DIR`）。`motion_check.py <名前> <ポート> default <ファイル名> ...`。
 

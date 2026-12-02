@@ -1,5 +1,24 @@
 import 'canvas/canvas_model.dart';
+import 'canvas/scene_files.dart';
 import 'canvas/vrm_element.dart';
+
+/// The tools for this run: without canvas_file when pages and scripts stay
+/// inside the JSON (`SCENE_FILES=0`, Part 21's comparison).
+List<Map<String, dynamic>> get spiritTools => [
+  for (final t in kCanvasTools)
+    if (SceneFiles.enabled || t['name'] != 'canvas_file') t,
+];
+
+/// The instructions for this run (Part 21's paragraph only with files).
+String get spiritInstructions => SceneFiles.enabled
+    ? kSpiritInstructions.replaceFirst(
+        'Keep yourself for what needs you:',
+        '$_filesParagraph\nKeep yourself for what needs you:',
+      )
+    : kSpiritInstructions;
+
+const _filesParagraph =
+    '''A saved screen is a folder: scene.json and its files. Each web element's page is one HTML file that holds its own CSS and JavaScript, and each script is a .js file; scene.json names them (./page.html). To change part of a saved screen's page or script, do not send the whole page again: read the file with canvas_file and replace just that part (action "edit"); the canvas reloads that page or script at once, and the change is already saved. Changes made with the other tools (elements, state) are kept by canvas_save.''';
 
 /// The canvas tools the spirit gets (Codex `dynamicTools`, JSON Schema).
 final List<Map<String, dynamic>> kCanvasTools = [
@@ -375,6 +394,37 @@ final List<Map<String, dynamic>> kCanvasTools = [
         },
       },
       'required': ['name', 'description'],
+      'additionalProperties': false,
+    },
+  },
+  {
+    'name': 'canvas_file',
+    'description':
+        'Read and change the files of a saved screen (its pages and '
+        'scripts), as <screen>/<file>, like quiz/page.html. list: the files '
+        'of a screen (path is the screen\'s name). read: the text (with '
+        'from_line/to_line for a part; lines are numbered). edit: replace '
+        'old with new, where old is a part of the file copied exactly, '
+        'long enough to be found once (all: true replaces every one). '
+        'write: the whole file. After edit or write, what on the canvas came '
+        'from that file reloads (a page starts again; a script runs again '
+        'from the start), and the saved screen has the change.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'action': {
+          'type': 'string',
+          'enum': ['list', 'read', 'edit', 'write'],
+        },
+        'path': {'type': 'string'},
+        'from_line': {'type': 'integer'},
+        'to_line': {'type': 'integer'},
+        'old': {'type': 'string'},
+        'new': {'type': 'string'},
+        'all': {'type': 'boolean'},
+        'text': {'type': 'string'},
+      },
+      'required': ['action', 'path'],
       'additionalProperties': false,
     },
   },

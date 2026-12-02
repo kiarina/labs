@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Run the built canvas app (MODEL, EFFORT, CONTROL_PORT, START_MODE, VRM_PATH, VRM_DIR, VRMA_DIR, NO_SPIRIT, HOST_URL, HOST_RTC, HOST_RTC_RELAY optional)"
+#MISE description="Run the built canvas app (MODEL, EFFORT, CONTROL_PORT, START_MODE, VRM_PATH, VRM_DIR, VRMA_DIR, NO_SPIRIT, HOST_URL, HOST_RTC, HOST_RTC_RELAY, SCENE_FILES optional)"
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 lab="$(pwd)"
@@ -23,4 +23,5 @@ NO_SPIRIT="${NO_SPIRIT:-}" \
 HOST_URL="${HOST_URL:-}" \
 HOST_RTC="${HOST_RTC:-}" \
 HOST_RTC_RELAY="${HOST_RTC_RELAY:-}" \
+SCENE_FILES="${SCENE_FILES:-1}" \
   exec "$app"

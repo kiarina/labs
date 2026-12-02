@@ -45,6 +45,7 @@ const _defines = {
   'HOST_URL': String.fromEnvironment('HOST_URL'),
   'HOST_RTC': String.fromEnvironment('HOST_RTC'),
   'HOST_RTC_RELAY': String.fromEnvironment('HOST_RTC_RELAY'),
+  'SCENE_FILES': String.fromEnvironment('SCENE_FILES'),
 };
 
 /// The media the spirit may show: files under MEDIA_DIR (the labs shared

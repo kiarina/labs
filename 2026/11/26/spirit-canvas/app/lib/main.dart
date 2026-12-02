@@ -9,6 +9,7 @@ import 'canvas/behaviors.dart';
 import 'canvas/canvas_model.dart';
 import 'canvas/canvas_view.dart';
 import 'canvas/host_link.dart';
+import 'canvas/scene_files.dart';
 import 'canvas/scenes.dart';
 import 'canvas/sound.dart';
 import 'canvas/speech.dart';
@@ -78,6 +79,7 @@ class HomePageState extends State<HomePage> {
     builtinDir: env('SCENES_DIR'),
     savedDir: env('SAVED_SCENES_DIR'),
   );
+  late final sceneFiles = SceneFiles(scenes);
   final canvasKey = GlobalKey();
   final canvasFrontKey = GlobalKey();
   final _input = TextEditingController();
@@ -127,8 +129,8 @@ class HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     spirit = Spirit(
-      instructions: kSpiritInstructions,
-      tools: kCanvasTools,
+      instructions: spiritInstructions,
+      tools: spiritTools,
       onTool: runTool,
     )..onSpiritText = _showCaption;
     spirit.addListener(_spiritChanged);
@@ -276,6 +278,7 @@ class HomePageState extends State<HomePage> {
   }
 
   void _clearCanvas() {
+    sceneFiles.reset();
     unawaited(sounds.stopAll());
     speech.stop();
     behaviors.reset();
@@ -404,8 +407,23 @@ class HomePageState extends State<HomePage> {
             },
             'background': canvas.background,
           },
-          'elements': elements,
+          'elements': [
+            for (final e in elements)
+              if (sceneFiles.sources['element:${e['id']}'] case final src?)
+                {
+                  ...e,
+                  'html':
+                      '(from $src, ${(canvas.elements['${e['id']}']?.props['html'] as String? ?? '').length} chars; read or edit it with canvas_file)',
+                }
+              else
+                e,
+          ],
           ...behaviors.describe(),
+          if (sceneFiles.sources.keys.any((k) => k.startsWith('script:')))
+            'script_files': {
+              for (final MapEntry(:key, :value) in sceneFiles.sources.entries)
+                if (key.startsWith('script:')) key.substring(7): value,
+            },
           if (WebHost.instance.pages.isNotEmpty)
             'web': {
               for (final id in WebHost.instance.pages.keys)
@@ -449,7 +467,10 @@ class HomePageState extends State<HomePage> {
           for (final e in (a['elements'] as List? ?? const []))
             if (e is Map) e.cast<String, dynamic>(),
         ];
-        final problems = canvas.put(items);
+        final problems = [
+          if (SceneFiles.enabled) ...await sceneFiles.resolveElements(items),
+          ...canvas.put(items),
+        ];
         return ToolOutcome(
           problems.isEmpty
               ? 'ok: put ${items.length}'
@@ -457,9 +478,18 @@ class HomePageState extends State<HomePage> {
           ok: problems.length < items.length || items.isEmpty,
         );
       case 'canvas_update':
+        final props = {
+          ...(a['props'] as Map? ?? const {}).cast<String, dynamic>(),
+        };
+        if (SceneFiles.enabled && props.containsKey('html')) {
+          final one = {'id': a['id'], 'html': props['html']};
+          final p = await sceneFiles.resolveElements([one]);
+          if (p.isNotEmpty) return ToolOutcome(p.join('; '), ok: false);
+          props['html'] = one['html'];
+        }
         final err = canvas.update(
           a['id'] as String,
-          (a['props'] as Map? ?? const {}).cast<String, dynamic>(),
+          props,
           transitionMs: (a['transition_ms'] as num?)?.toDouble(),
           easing: a['easing'] as String? ?? 'ease_in_out',
         );
@@ -485,6 +515,7 @@ class HomePageState extends State<HomePage> {
           missing.isEmpty ? 'ok' : 'not found: ${missing.join(', ')}',
         );
       case 'canvas_clear':
+        sceneFiles.reset();
         unawaited(sounds.stopAll());
         speech.stop();
         behaviors.reset();
@@ -530,10 +561,18 @@ class HomePageState extends State<HomePage> {
               : 'no timeline "${a['id']}"',
         );
       case 'canvas_script':
-        final err = behaviors.loadScript(
-          a['id'] as String,
-          a['code'] as String,
-        );
+        String code;
+        try {
+          code = SceneFiles.enabled
+              ? await sceneFiles.resolveScript(
+                  a['id'] as String,
+                  a['code'] as String,
+                )
+              : a['code'] as String;
+        } on Object catch (e) {
+          return ToolOutcome('failed: $e', ok: false);
+        }
+        final err = behaviors.loadScript(a['id'] as String, code);
         // Let the script's first changes draw before the spirit looks.
         await nextFrame();
         return ToolOutcome(
@@ -584,6 +623,8 @@ class HomePageState extends State<HomePage> {
           body: a['body'],
         );
         return ToolOutcome(jsonEncode(r));
+      case 'canvas_file':
+        return _sceneFile(a);
       case 'canvas_web_eval':
         return ToolOutcome(
           await WebHost.instance.eval(a['id'] as String, a['js'] as String),
@@ -654,6 +695,25 @@ class HomePageState extends State<HomePage> {
       'saved_at': DateTime.now().toIso8601String(),
     };
     try {
+      if (SceneFiles.enabled) {
+        final parts = sceneFiles.split(
+          name,
+          scene['elements'] as List<Map<String, dynamic>>,
+          Map.of(behaviors.scriptSources),
+        );
+        scene['elements'] = parts.elements;
+        scene['scripts'] = parts.scripts;
+        final bytes = scenes.writeFolder(name, scene, parts.files);
+        sceneFiles
+          ..scene = name
+          ..dir = scenes.savedFolder(name);
+        return ToolOutcome(
+          'ok: saved "$name" as a folder ($bytes bytes: scene.json'
+          '${parts.files.keys.map((f) => ', $name/$f').join()}; '
+          '${canvas.elements.length} elements, ${behaviors.scriptSources.length} scripts, '
+          '${behaviors.timelineDefs.length} timelines)',
+        );
+      }
       final bytes = scenes.write(name, scene);
       return ToolOutcome(
         'ok: saved "$name" ($bytes bytes, ${canvas.elements.length} elements, '
@@ -664,11 +724,93 @@ class HomePageState extends State<HomePage> {
     }
   }
 
+  /// canvas_file: read and change a saved screen's files (Part 21), and
+  /// reload what on the canvas came from the file changed.
+  ToolOutcome _sceneFile(Map<String, dynamic> a) {
+    final action = a['action'] as String? ?? 'read';
+    final path = (a['path'] as String? ?? '').trim();
+    try {
+      switch (action) {
+        case 'list':
+          final name = path.split('/').first;
+          return ToolOutcome(jsonEncode({'files': sceneFiles.list(name)}));
+        case 'read':
+          final f = sceneFiles.file(path);
+          if (!f.existsSync()) return ToolOutcome('no file $path', ok: false);
+          final lines = f.readAsLinesSync();
+          final from = ((a['from_line'] as num?)?.toInt() ?? 1).clamp(
+            1,
+            lines.length + 1,
+          );
+          final to = ((a['to_line'] as num?)?.toInt() ?? lines.length).clamp(
+            from - 1,
+            lines.length,
+          );
+          return ToolOutcome(
+            '$path, lines $from-$to of ${lines.length}:\n'
+            '${[for (var i = from; i <= to; i++) '$i\t${lines[i - 1]}'].join('\n')}',
+          );
+        case 'write':
+        case 'edit':
+          final f = sceneFiles.file(path, write: true);
+          String text;
+          var count = 1;
+          if (action == 'write') {
+            text = a['text'] as String? ?? '';
+          } else {
+            if (!f.existsSync()) return ToolOutcome('no file $path', ok: false);
+            final old = a['old'] as String? ?? '';
+            final now = f.readAsStringSync();
+            if (old.isEmpty) return ToolOutcome('old is empty', ok: false);
+            count = old.allMatches(now).length;
+            if (count == 0) {
+              return ToolOutcome(
+                'old was not found in $path: copy it exactly from canvas_file read (without the line numbers)',
+                ok: false,
+              );
+            }
+            if (count > 1 && a['all'] != true) {
+              return ToolOutcome(
+                'old is found $count times in $path: include more around it, or all: true',
+                ok: false,
+              );
+            }
+            text = now.replaceAll(old, a['new'] as String? ?? '');
+          }
+          f.parent.createSync(recursive: true);
+          f.writeAsStringSync(text);
+          final reloaded = <String>[];
+          for (final key in sceneFiles.usersOf(path)) {
+            final id = key.substring(key.indexOf(':') + 1);
+            if (key.startsWith('element:')) {
+              if (canvas.update(id, {'html': text}) == null) {
+                reloaded.add('page $id');
+              }
+            } else {
+              final err = behaviors.loadScript(id, text);
+              reloaded.add(
+                err == null ? 'script $id' : 'script $id failed: $err',
+              );
+            }
+          }
+          return ToolOutcome(
+            'ok: ${action == 'write' ? 'wrote' : 'replaced $count place${count == 1 ? '' : 's'} in'} '
+            '$path (${text.length} chars)'
+            '${reloaded.isEmpty ? '' : '; reloaded ${reloaded.join(', ')}'}',
+          );
+      }
+      return ToolOutcome('unknown action $action', ok: false);
+    } on Object catch (e) {
+      return ToolOutcome('failed: $e', ok: false);
+    }
+  }
+
   Future<ToolOutcome> _loadScene(Map<String, dynamic> a) async {
     final watch = Stopwatch()..start();
     final name = a['name'] as String;
-    final scene = scenes.read(name);
-    if (scene == null) return ToolOutcome('no scene "$name"', ok: false);
+    final found = scenes.find(name);
+    if (found == null) return ToolOutcome('no scene "$name"', ok: false);
+    final scene = found.scene;
     final values = (a['values'] as Map? ?? const {}).cast<String, dynamic>();
     final params = (scene['params'] as Map? ?? const {})
         .cast<String, dynamic>();
@@ -677,6 +819,24 @@ class HomePageState extends State<HomePage> {
         if (!params.containsKey(k)) 'unknown param "$k"',
     ];
     behaviors.reset();
+    sceneFiles.use(name, found.dir);
+    // Pages and scripts kept as files are read before anything is made.
+    final items = [
+      for (final e in (scene['elements'] as List? ?? const []))
+        if (e is Map) {...e.cast<String, dynamic>()},
+    ];
+    problems.addAll(await sceneFiles.resolveElements(items));
+    final scripts = <String, String>{};
+    for (final MapEntry(:key, :value)
+        in (scene['scripts'] as Map? ?? const {})
+            .cast<String, dynamic>()
+            .entries) {
+      try {
+        scripts[key] = await sceneFiles.resolveScript(key, '$value');
+      } on Object catch (e) {
+        problems.add('script $key: $e');
+      }
+    }
     canvas.state.clear();
     canvas.clear(background: scene['background'] as String?);
     // Scenes saved before the canvas followed the screen were made at
@@ -698,12 +858,7 @@ class HomePageState extends State<HomePage> {
       ...values,
     });
     behaviors.stateChangedBySpirit();
-    problems.addAll(
-      canvas.put([
-        for (final e in (scene['elements'] as List? ?? const []))
-          if (e is Map) e.cast<String, dynamic>(),
-      ]),
-    );
+    problems.addAll(canvas.put(items));
     for (final MapEntry(:key, :value)
         in (scene['timelines'] as Map? ?? const {})
             .cast<String, dynamic>()
@@ -721,11 +876,8 @@ class HomePageState extends State<HomePage> {
       );
       if (err != null) problems.add('timeline $key: $err');
     }
-    for (final MapEntry(:key, :value)
-        in (scene['scripts'] as Map? ?? const {})
-            .cast<String, dynamic>()
-            .entries) {
-      final err = behaviors.loadScript(key, '$value');
+    for (final MapEntry(:key, :value) in scripts.entries) {
+      final err = behaviors.loadScript(key, value);
       if (err != null) problems.add('script $key: $err');
     }
     final bgm = (scene['bgm'] as Map?)?.cast<String, dynamic>();
