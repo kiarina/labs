@@ -78,10 +78,26 @@ def main():
                                                   "new": "sg.set('edited_by_file', true);\nfunction configureQuestions() {"})
         time.sleep(1)
         out["script_ran_again"] = json.loads(urllib.request.urlopen(B + "/state").read())["behaviors"]["state"].get("edited_by_file")
+    # Several changes in one edit; one that is not found writes nothing.
+    f = f"{COPY}/{PAGE}.html"
+    before = open(os.path.join(folder, f"{PAGE}.html")).read()
+    out["edits_one_missing"] = tool("canvas_file", {"action": "edit", "path": f, "edits": [
+        {"old": "わが家の早押しクイズ</h1>", "new": "うちの早押しクイズ</h1>"},
+        {"old": "no such text", "new": "x"}]})
+    out["edits_one_missing_unchanged"] = open(os.path.join(folder, f"{PAGE}.html")).read() == before
+    out["edits_two"] = tool("canvas_file", {"action": "edit", "path": f, "edits": [
+        {"old": "わが家の早押しクイズ</h1>", "new": "うちの早押しクイズ</h1>"},
+        {"old": "<title>家族の早押しクイズ</title>", "new": "<title>うちの早押しクイズ</title>"}]})
+    time.sleep(2)
+    out["title_after_two"] = page("document.querySelector('h1')?.textContent + ' / ' + document.title")
+    # A page packed on long lines gets a note.
+    out["put_long_note"] = tool("canvas_put", {"elements": [{"id": "packed", "type": "web", "x": 0, "y": 0, "w": "10%", "h": "10%",
+        "html": "<style>" + "a{color:red}" * 40 + "</style><p>x</p>"}]})
+    tool("canvas_remove", {"ids": ["packed"]})
     # Loading again reads the edited files.
     tool("canvas_load", {"name": COPY})
     time.sleep(2)
-    out["title_after_reload"] = page("document.querySelector('h1')?.textContent")
+    out["title_after_reload"] = page("document.querySelector('h1')?.textContent + ' / ' + document.title")
     # Refused.
     out["refused"] = {
         "not_found": tool("canvas_file", {"action": "edit", "path": f"{COPY}/{PAGE}.html", "old": "no such text", "new": "x"}),

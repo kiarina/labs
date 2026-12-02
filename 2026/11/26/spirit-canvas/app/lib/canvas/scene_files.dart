@@ -38,6 +38,23 @@ class SceneFiles {
 
   static bool isRef(Object? v) => v is String && _ref.hasMatch(v);
 
+  /// Lines longer than this make a page hard to find in and edit in part.
+  static const longLine = 200;
+
+  /// A note when [text] has long lines (CSS packed on one line, most
+  /// often), so the spirit breaks them; empty when there are none.
+  static String longLinesNote(String text) {
+    final lines = text.split('\n');
+    final long = [
+      for (final (i, l) in lines.indexed)
+        if (l.length > longLine) i + 1,
+    ];
+    if (long.isEmpty) return '';
+    return ' (${long.length} line${long.length == 1 ? '' : 's'} over $longLine '
+        'characters, like line ${long.first}: break them, one CSS rule or '
+        'statement a line, so a part can be found and edited)';
+  }
+
   void reset() {
     scene = null;
     dir = null;

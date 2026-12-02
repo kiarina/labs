@@ -471,10 +471,18 @@ class HomePageState extends State<HomePage> {
           if (SceneFiles.enabled) ...await sceneFiles.resolveElements(items),
           ...canvas.put(items),
         ];
+        final long = SceneFiles.enabled
+            ? [
+                for (final e in items)
+                  if (e['html'] case final String h)
+                    if (SceneFiles.longLinesNote(h) case final n
+                        when n.isNotEmpty)
+                      '${e['id']}$n',
+              ]
+            : const <String>[];
         return ToolOutcome(
-          problems.isEmpty
-              ? 'ok: put ${items.length}'
-              : 'put ${items.length - problems.length}; problems: ${problems.join('; ')}',
+          '${problems.isEmpty ? 'ok: put ${items.length}' : 'put ${items.length - problems.length}; problems: ${problems.join('; ')}'}'
+          '${long.isEmpty ? '' : '; ${long.join('; ')}'}',
           ok: problems.length < items.length || items.isEmpty,
         );
       case 'canvas_update':
@@ -793,27 +801,50 @@ class HomePageState extends State<HomePage> {
           final f = sceneFiles.file(path, write: true);
           String text;
           var count = 1;
+          var edits = 1;
           if (action == 'write') {
             text = a['text'] as String? ?? '';
           } else {
             if (!f.existsSync()) return ToolOutcome('no file $path', ok: false);
-            final old = a['old'] as String? ?? '';
-            final now = f.readAsStringSync();
-            if (old.isEmpty) return ToolOutcome('old is empty', ok: false);
-            count = old.allMatches(now).length;
-            if (count == 0) {
-              return ToolOutcome(
-                'old was not found in $path: copy it exactly from canvas_file read (without the line numbers)',
-                ok: false,
-              );
+            // One replacement (old/new) or several at once (edits), applied
+            // in order; if any fails nothing is written.
+            final list = a['edits'] is List
+                ? [
+                    for (final e in a['edits'] as List)
+                      if (e is Map) e.cast<String, dynamic>(),
+                  ]
+                : [
+                    {'old': a['old'], 'new': a['new'], 'all': a['all']},
+                  ];
+            if (list.isEmpty) return ToolOutcome('no edits', ok: false);
+            edits = list.length;
+            text = f.readAsStringSync();
+            count = 0;
+            for (final (i, e) in list.indexed) {
+              final which = list.length > 1 ? 'edit ${i + 1}: ' : '';
+              final old = e['old'] as String? ?? '';
+              if (old.isEmpty) {
+                return ToolOutcome(
+                  '${which}old is empty; nothing written',
+                  ok: false,
+                );
+              }
+              final n = old.allMatches(text).length;
+              if (n == 0) {
+                return ToolOutcome(
+                  '${which}old was not found in $path (after the edits before it): copy it exactly from find or read; nothing written',
+                  ok: false,
+                );
+              }
+              if (n > 1 && e['all'] != true) {
+                return ToolOutcome(
+                  '${which}old is found $n times in $path: include more around it, or all: true; nothing written',
+                  ok: false,
+                );
+              }
+              text = text.replaceAll(old, e['new'] as String? ?? '');
+              count += n;
             }
-            if (count > 1 && a['all'] != true) {
-              return ToolOutcome(
-                'old is found $count times in $path: include more around it, or all: true',
-                ok: false,
-              );
-            }
-            text = now.replaceAll(old, a['new'] as String? ?? '');
           }
           f.parent.createSync(recursive: true);
           f.writeAsStringSync(text);
@@ -832,9 +863,10 @@ class HomePageState extends State<HomePage> {
             }
           }
           return ToolOutcome(
-            'ok: ${action == 'write' ? 'wrote' : 'replaced $count place${count == 1 ? '' : 's'} in'} '
+            'ok: ${action == 'write' ? 'wrote' : 'replaced $count place${count == 1 ? '' : 's'}${edits > 1 ? ' ($edits edits)' : ''} in'} '
             '$path (${text.length} chars)'
-            '${reloaded.isEmpty ? '' : '; reloaded ${reloaded.join(', ')}'}',
+            '${reloaded.isEmpty ? '' : '; reloaded ${reloaded.join(', ')}'}'
+            '${SceneFiles.longLinesNote(text)}',
           );
       }
       return ToolOutcome('unknown action $action', ok: false);

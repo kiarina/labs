@@ -18,7 +18,7 @@ String get spiritInstructions => SceneFiles.enabled
     : kSpiritInstructions;
 
 const _filesParagraph =
-    '''A saved screen is a folder: scene.json and its files. Each web element's page is one HTML file that holds its own CSS and JavaScript, and each script is a .js file; scene.json names them (./page.html). To change part of a saved screen's page or script, do not send the whole page again: find the part with canvas_file (action "find": it shows the text around what you look for, without reading the whole file) and replace just that part (action "edit"); the canvas reloads that page or script at once, and the change is already saved. Changes made with the other tools (elements, state) are kept by canvas_save.''';
+    '''A saved screen is a folder: scene.json and its files. Each web element's page is one HTML file that holds its own CSS and JavaScript, and each script is a .js file. Write them to be read and edited in part: one CSS rule a line, ordinary indented HTML and JavaScript, no line over 200 characters (do not pack CSS or code onto one line); scene.json names them (./page.html). To change part of a saved screen's page or script, do not send the whole page again: find the parts with canvas_file (action "find": it shows the text around what you look for, without reading the whole file) and replace just them, all in one "edit" with edits: [...]; the canvas reloads that page or script at once, and the change is already saved. Changes made with the other tools (elements, state) are kept by canvas_save.''';
 
 /// The canvas tools the spirit gets (Codex `dynamicTools`, JSON Schema).
 final List<Map<String, dynamic>> kCanvasTools = [
@@ -409,7 +409,10 @@ final List<Map<String, dynamic>> kCanvasTools = [
         'from_line/to_line for a part; lines are numbered; lines over 300 '
         'characters are cut unless full: true). edit: replace '
         'old with new, where old is a part of the file copied exactly, '
-        'long enough to be found once (all: true replaces every one). '
+        'long enough to be found once (all: true replaces every one); for '
+        'several changes give them all at once as edits: [{old, new, all?}] '
+        '(applied in order; if one is not found nothing is written; the '
+        'page reloads once). '
         'write: the whole file. After edit or write, what on the canvas came '
         'from that file reloads (a page starts again; a script runs again '
         'from the start), and the saved screen has the change.',
@@ -426,6 +429,19 @@ final List<Map<String, dynamic>> kCanvasTools = [
         'old': {'type': 'string'},
         'new': {'type': 'string'},
         'all': {'type': 'boolean'},
+        'edits': {
+          'type': 'array',
+          'items': {
+            'type': 'object',
+            'properties': {
+              'old': {'type': 'string'},
+              'new': {'type': 'string'},
+              'all': {'type': 'boolean'},
+            },
+            'required': ['old', 'new'],
+            'additionalProperties': false,
+          },
+        },
         'text': {'type': 'string'},
         'query': {'type': 'string'},
         'regex': {'type': 'boolean'},
