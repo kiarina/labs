@@ -21,6 +21,11 @@ On the channel:
   device -> here  text {"id": n, "method", "path", "ctype"?, "body"?: base64}
   here -> device  text {"id": n, "status", "ctype", "size"}
                   then binary: 4 bytes id (big-endian) + a piece, until size
+  device -> here  text {"ping": n} every 2 s while it listens; here answers {"pong": n}
+  device -> here  text {"sub": topic}  (a /kv key, "notes", or "*")
+  here -> device  text {"push": topic, "value", "seq"}  on every change of
+                  that topic (Part 20); right after {"sub"}, the value now
+                  with "initial": true
 """
 
 import asyncio
@@ -44,6 +49,8 @@ PIECE = 64 << 10
 HIGH = 1 << 20
 
 peers: dict[str, RTCPeerConnection] = {}
+# Open channels and the topics each listens to ("*" for all).
+listeners: dict = {}
 
 
 def log(*a):
@@ -96,10 +103,66 @@ async def serve_channel(channel, http: aiohttp.ClientSession):
         log(f"{req.get('method', 'GET')} {req['path']} -> {status} {len(data)} B "
             f"{(time.perf_counter() - t0) * 1000:.0f} ms")
 
+    async def subscribe(topic):
+        listeners.setdefault(channel, set()).add(topic)
+        if topic == "*":
+            return
+        # The value now, so a device that (re)joins starts from the same
+        # place as everyone else.
+        path = "/notes" if topic == "notes" else "/kv/" + topic
+        try:
+            async with http.get(HOST + path) as r:
+                if r.status != 200:
+                    return
+                d = await r.json()
+        except Exception:
+            return
+        value = d.get("notes") if topic == "notes" else d.get("value")
+        channel.send(json.dumps({"push": topic, "value": value, "seq": 0, "initial": True},
+                                ensure_ascii=False))
+
     @channel.on("message")
     def on_message(m):
-        if isinstance(m, str):
-            asyncio.ensure_future(answer(json.loads(m)))
+        if not isinstance(m, str):
+            return
+        req = json.loads(m)
+        if "ping" in req:
+            channel.send(json.dumps({"pong": req["ping"]}))
+        elif "sub" in req:
+            asyncio.ensure_future(subscribe(str(req["sub"])))
+        else:
+            asyncio.ensure_future(answer(req))
+
+    @channel.on("close")
+    def on_close():
+        listeners.pop(channel, None)
+
+
+async def relay_changes(app):
+    """Reads the Host's changes (GET /events) and pushes each to the
+    channels listening to its topic."""
+    async def run():
+        while True:
+            try:
+                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None)) as s:
+                    async with s.get(HOST + "/events") as r:
+                        async for raw in r.content:
+                            line = raw.decode().strip()
+                            if not line.startswith("data: "):
+                                continue
+                            e = json.loads(line[6:])
+                            msg = json.dumps({"push": e["topic"], "value": e["value"], "seq": e["seq"]},
+                                             ensure_ascii=False)
+                            for ch, topics in list(listeners.items()):
+                                if (e["topic"] in topics or "*" in topics) and ch.readyState == "open":
+                                    ch.send(msg)
+            except Exception as ex:
+                log("events: reconnecting", ex)
+                await asyncio.sleep(1)
+
+    task = asyncio.ensure_future(run())
+    yield
+    task.cancel()
 
 
 async def offer(request):
@@ -178,6 +241,7 @@ def main():
     app.router.add_get("/ice", ice)
     app.router.add_post("/offer", offer)
     app.router.add_post("/candidate", candidate)
+    app.cleanup_ctx.append(relay_changes)
     log(f"signal on :{PORT}, Host at {HOST}, TURN {'on' if os.environ.get('TURN_KEY_ID') else 'off'}")
     web.run_app(app, host="0.0.0.0", port=PORT, print=None)
 

@@ -1,0 +1,14 @@
+{
+ "prompt": "家族みんなが自分のスマホから同時に参加できる、早押しクイズを作って。誰が一番早く押したかが、全員の画面にすぐ出るようにして。",
+ "link": "macOS app, HOST_RTC relay only",
+ "seconds": 442.6,
+ "tools": 28,
+ "usage": {
+  "input": 801992,
+  "cached": 760704,
+  "output": 17613
+ },
+ "made": "one web element (24,573 chars) and a 279-char script that hands the questions (state) to the page; rooms with a join code on /kv/<room>; each press is POST /kv/<round>/add {total:1, <player>:1} and the device whose add brought total to 1 is first; every screen follows the round with sg.onHost",
+ "checked_itself": "pressed from two screens at once and saw the same winner on both",
+ "saved": "family-buzzer (10 questions as params)"
+}

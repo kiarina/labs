@@ -1,0 +1,212 @@
+{
+ "multi": {
+  "devices": [
+   "mac",
+   "mac2",
+   "ios"
+  ],
+  "first_shown_s": 1.27,
+  "links": {
+   "mac": {
+    "via": "rtc relay>relay 10 ms",
+    "relay_only": true,
+    "connects": 1,
+    "connect_ms": 1484,
+    "last_drop": null,
+    "topics": [
+     "board"
+    ],
+    "pushes": 1,
+    "connect_steps_ms": {
+     "ice_servers": 87,
+     "gathered": 716,
+     "answered": 742,
+     "open": 1484
+    }
+   },
+   "mac2": {
+    "via": "rtc relay>relay 10 ms",
+    "relay_only": true,
+    "connects": 3,
+    "connect_ms": 1111,
+    "last_drop": "connection RTCPeerConnectionState.RTCPeerConnectionStateFailed",
+    "topics": [
+     "board"
+    ],
+    "pushes": 47,
+    "connect_steps_ms": {
+     "ice_servers": 40,
+     "gathered": 409,
+     "answered": 439,
+     "open": 1111
+    }
+   },
+   "ios": {
+    "via": "rtc relay>relay 8 ms",
+    "relay_only": true,
+    "connects": 1,
+    "connect_ms": 885,
+    "last_drop": null,
+    "topics": [
+     "board"
+    ],
+    "pushes": 1,
+    "connect_steps_ms": {
+     "ice_servers": 127,
+     "gathered": 708,
+     "answered": 731,
+     "open": 885
+    }
+   }
+  },
+  "after_turns_all_same_s": 0.01,
+  "push_to_ack": {
+   "mac": {
+    "n": 10,
+    "median_ms": 15.0,
+    "p90_ms": 17,
+    "max_ms": 94
+   },
+   "mac2": {
+    "n": 10,
+    "median_ms": 13.0,
+    "p90_ms": 16,
+    "max_ms": 93
+   },
+   "ios": {
+    "n": 10,
+    "median_ms": 13.0,
+    "p90_ms": 16,
+    "max_ms": 19
+   }
+  },
+  "together_presses_s": 0.02,
+  "after_together_all_same_s": 0.26,
+  "host_board": {
+   "a": 36,
+   "b": 4
+  },
+  "push_to_ack_together": {
+   "mac": {
+    "n": 30,
+    "median_ms": 114.0,
+    "p90_ms": 118,
+    "max_ms": 120
+   },
+   "mac2": {
+    "n": 30,
+    "median_ms": 104.0,
+    "p90_ms": 109,
+    "max_ms": 110
+   },
+   "ios": {
+    "n": 30,
+    "median_ms": 110.5,
+    "p90_ms": 117,
+    "max_ms": 120
+   }
+  },
+  "after_spirit_all_same_s": 0.02,
+  "after_restart_all_same_s": 16.01,
+  "links_after_restart": {
+   "mac": {
+    "via": "rtc relay>relay 12 ms",
+    "relay_only": true,
+    "connects": 2,
+    "connect_ms": 1215,
+    "last_drop": "no pong",
+    "topics": [
+     "board"
+    ],
+    "pushes": 43,
+    "connect_steps_ms": {
+     "ice_servers": 37,
+     "gathered": 414,
+     "answered": 459,
+     "open": 1215
+    }
+   },
+   "mac2": {
+    "via": "rtc relay>relay 19 ms",
+    "relay_only": true,
+    "connects": 4,
+    "connect_ms": 1192,
+    "last_drop": "connection RTCPeerConnectionState.RTCPeerConnectionStateFailed",
+    "topics": [
+     "board"
+    ],
+    "pushes": 89,
+    "connect_steps_ms": {
+     "ice_servers": 39,
+     "gathered": 410,
+     "answered": 430,
+     "open": 1192
+    }
+   },
+   "ios": {
+    "via": "rtc relay>relay 14 ms",
+    "relay_only": true,
+    "connects": 2,
+    "connect_ms": 770,
+    "last_drop": "no pong",
+    "topics": [
+     "board"
+    ],
+    "pushes": 43,
+    "connect_steps_ms": {
+     "ice_servers": 65,
+     "gathered": 451,
+     "answered": 483,
+     "open": 770
+    }
+   }
+  },
+  "pushes_seen": {
+   "mac": 43,
+   "mac2": 90,
+   "ios": 43
+  }
+ },
+ "play": {
+  "devices": [
+   "mac",
+   "mac2",
+   "ios"
+  ],
+  "rounds": [
+   {
+    "question": "タコの足は何本？",
+    "winner_on_each": {
+     "mac": "パパ",
+     "mac2": "パパ",
+     "ios": "パパ"
+    },
+    "same": true
+   },
+   {
+    "question": "虹は、日本ではふつう何色と数える？",
+    "winner_on_each": {
+     "mac": "パパ",
+     "mac2": "パパ",
+     "ios": "パパ"
+    },
+    "same": true
+   },
+   {
+    "question": "日本でいちばん高い山は？",
+    "winner_on_each": {
+     "mac": "こども",
+     "mac2": "こども",
+     "ios": "こども"
+    },
+    "same": true
+   }
+  ],
+  "code": "6V929V",
+  "roster": {
+   "mac": "ママ司会・あなたこどもパパ",
+   "mac2": "ママ司会こどもパパあなた",
+   "ios": "ママ司会こどもあなたパパ"
+  }
+ }
+}

@@ -241,6 +241,13 @@ final List<Map<String, dynamic>> kCanvasTools = [
         'Host; see host_http), a path only: answers {status, ok, json or '
         'text, ms} to fn and as a promise (await works); status 0 with '
         'error when the Host is off. Not every tap: fetch, keep in state.\n'
+        'sg.on("host", topic, fn(event)) hears the Host\'s changes of a topic '
+        '(a /kv key, "notes", or "*") the moment they happen, on every device '
+        'showing the canvas: event.value is the new value (its value now '
+        'comes first, with event.initial). To share a screen among the '
+        'family: send what someone did to the Host (sg.http), let the Host '
+        'hold the one true state (POST /kv/<key>/add for counts), and draw '
+        'from the pushed value, not from what this device did.\n'
         'Errors in handlers come back to you as notices.',
     'inputSchema': {
       'type': 'object',
@@ -558,7 +565,8 @@ final Map<String, dynamic> _elementSchema = {
       'tells you later, default: now unless `on`/a script handled it), '
       'sg.setState(obj) keeps state you can read in canvas_view, '
       'sg.asset(name) gives a URL. host://<path> (fetch, img src...) '
-      'reaches the family\'s PC (the Host; see host_http) and nothing else. Pages are drawn in canvas_view\'s '
+      'reaches the family\'s PC (the Host; see host_http) and nothing else; '
+      'sg.onHost(topic, fn) hears its changes like sg.on("host") in a script. Pages are drawn in canvas_view\'s '
       'picture, and their text and state are in its `web` field. Use web for what the '
       'other types cannot do (rich layouts, games on <canvas>, CSS '
       'animation). For anything to feel instant (games, taps): act on '

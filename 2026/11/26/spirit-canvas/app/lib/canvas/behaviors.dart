@@ -444,7 +444,11 @@ class _Timeline {
 /// (`__sg.tick`) and events (`__sg.event`), and the script talks back through
 /// `sendMessage('sg', ...)`, answered synchronously.
 class _ScriptHost {
-  _ScriptHost(this.owner);
+  _ScriptHost(this.owner) {
+    _pushSub = HostLink.instance.pushes.listen(_push);
+  }
+
+  late final StreamSubscription<HostPush> _pushSub;
 
   final CanvasBehaviors owner;
   JavascriptRuntime? _js;
@@ -572,6 +576,11 @@ class _ScriptHost {
       case 'log':
         debugPrint('[$from] ${list[2]}');
         return true;
+      case 'host_listen':
+        // sg.on('host', topic, fn): the Host pushes that topic's changes.
+        final known = HostLink.instance.listen('${list[2]}');
+        if (known != null) scheduleMicrotask(() => _push(known));
+        return true;
       case 'http':
         // [id, 'http', request number, method, path, body]; answered later
         // through __sg.httpDone (the call returns at once).
@@ -608,7 +617,18 @@ class _ScriptHost {
     for (var i = 0; i < 100 && js.executePendingJob() > 0; i++) {}
   }
 
-  void dispose() => _js?.dispose();
+  /// A change on the Host: to the scripts' `sg.on('host', topic, fn)`.
+  void _push(HostPush p) {
+    if (_js == null || ids.isEmpty) return;
+    final r = js.evaluate('__sg.event(${jsonEncode(p.toJson())})');
+    if (r.isError) debugPrint('[script] host push: ${r.stringResult}');
+    for (var i = 0; i < 100 && js.executePendingJob() > 0; i++) {}
+  }
+
+  void dispose() {
+    unawaited(_pushSub.cancel());
+    _js?.dispose();
+  }
 }
 
 /// The scripts' side: timers, event handlers and the `sg` API.
@@ -701,6 +721,9 @@ var __sg = (function () {
         on: function (kind, elementId, fn) {
           if (kind === 'state') { s.stateHandlers.push(elementId); return; }
           s.handlers.push({ kind: kind, id: elementId, fn: fn });
+          // The Host's changes of a topic: listen to it (its value now
+          // comes first, marked initial).
+          if (kind === 'host') call(['host_listen', String(elementId)]);
         },
       };
       try {

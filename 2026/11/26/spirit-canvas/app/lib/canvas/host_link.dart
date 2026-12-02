@@ -7,6 +7,29 @@ import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import '../media.dart';
 
+/// A change on the Host, pushed to the devices listening (Part 20).
+class HostPush {
+  HostPush(this.topic, this.value, this.seq, {this.initial = false});
+
+  /// A `/kv` key, or `notes`.
+  final String topic;
+  final Object? value;
+
+  /// The Host's change number (0 for [initial]).
+  final int seq;
+
+  /// The value at the time of listening (or of joining again), not a change.
+  final bool initial;
+
+  Map<String, Object?> toJson() => {
+    'event': 'host',
+    'id': topic,
+    'value': value,
+    'seq': seq,
+    if (initial) 'initial': true,
+  };
+}
+
 /// An answer from the Host.
 class HostAnswer {
   HostAnswer(this.status, this.contentType, this.bytes);
@@ -40,8 +63,28 @@ class HostLink {
     final s => _RtcTunnel(
       Uri.parse(s.endsWith('/') ? s : '$s/'),
       relay: env('HOST_RTC_RELAY') == '1',
+      onPush: (p) {
+        _last[p.topic] = p;
+        _pushes.add(p);
+      },
     ),
   };
+  final _last = <String, HostPush>{};
+  final _pushes = StreamController<HostPush>.broadcast();
+
+  /// Changes on the Host for the topics listened to ([listen]). Only over
+  /// the tunnel (`HOST_RTC`); plain HTTP has no push.
+  Stream<HostPush> get pushes => _pushes.stream;
+
+  /// Listens to a topic (a `/kv` key, `notes`, or `*`): its value now comes
+  /// first, then every change. Kept across reconnects. When the topic is
+  /// already listened to, the last value known is returned (for a script or
+  /// page that joins later; it came to the others already).
+  HostPush? listen(String topic) {
+    _rtc?.listen(topic);
+    final p = _last[topic];
+    return p == null ? null : HostPush(p.topic, p.value, p.seq, initial: true);
+  }
 
   Uri? get base {
     final s = env('HOST_URL');
@@ -175,10 +218,62 @@ class _Pending {
 /// answers as a JSON head and binary pieces (4 bytes of request id, then
 /// the piece). Opened on the first request, opened again after it drops.
 class _RtcTunnel {
-  _RtcTunnel(this.signal, {required this.relay});
+  _RtcTunnel(this.signal, {required this.relay, required this.onPush});
 
   final Uri signal;
   final bool relay;
+  final void Function(HostPush) onPush;
+
+  /// Topics listened to; sent again on every (re)connect, and while there
+  /// are any, a dropped tunnel is opened again by itself.
+  final _topics = <String>{};
+  Timer? _retry;
+  Timer? _beat;
+  var _pushCount = 0;
+  var _lastPong = DateTime.now();
+
+  /// While it listens, a ping every 2 s; no answer for 6 s means the Host's
+  /// side is gone (ICE alone took about 18 s to say so), and the tunnel is
+  /// opened again. About 60 bytes a ping.
+  void _heartbeat(RTCPeerConnection pc, RTCDataChannel ch) {
+    _beat?.cancel();
+    _lastPong = DateTime.now();
+    var n = 0;
+    _beat = Timer.periodic(const Duration(seconds: 2), (t) {
+      if (_pc != pc) {
+        t.cancel();
+        return;
+      }
+      if (_topics.isEmpty) return;
+      if (DateTime.now().difference(_lastPong) > const Duration(seconds: 6)) {
+        _drop(pc, 'no pong');
+        return;
+      }
+      unawaited(ch.send(RTCDataChannelMessage(jsonEncode({'ping': ++n}))));
+    });
+  }
+
+  void listen(String topic) {
+    if (!_topics.add(topic)) return;
+    final ch = _ch;
+    if (ch != null) {
+      unawaited(ch.send(RTCDataChannelMessage(jsonEncode({'sub': topic}))));
+    } else {
+      _reopenSoon(Duration.zero);
+    }
+  }
+
+  void _reopenSoon(Duration after) {
+    if (_topics.isEmpty || _retry?.isActive == true) return;
+    _retry = Timer(after, () async {
+      if (_ch != null) return;
+      try {
+        await (_opening ??= _open().whenComplete(() => _opening = null));
+      } on Object {
+        _reopenSoon(const Duration(seconds: 2));
+      }
+    });
+  }
 
   RTCPeerConnection? _pc;
   RTCDataChannel? _ch;
@@ -200,6 +295,8 @@ class _RtcTunnel {
     'connects': _connects,
     'connect_ms': _connectMs,
     'last_drop': _lastDrop,
+    'topics': _topics.toList(),
+    'pushes': _pushCount,
     'connect_steps_ms': _steps,
   };
 
@@ -350,6 +447,10 @@ class _RtcTunnel {
     _connects++;
     _connectMs = sw.elapsedMilliseconds;
     _steps = {...steps, 'open': sw.elapsedMilliseconds};
+    for (final t in _topics) {
+      unawaited(ch.send(RTCDataChannelMessage(jsonEncode({'sub': t}))));
+    }
+    _heartbeat(pc, ch);
     route = await _route(pc);
   }
 
@@ -366,11 +467,28 @@ class _RtcTunnel {
     }
     _pending.clear();
     unawaited(pc.close());
+    _reopenSoon(const Duration(seconds: 1));
   }
 
   void _onMessage(RTCDataChannelMessage m) {
     if (!m.isBinary) {
       final h = (jsonDecode(m.text) as Map).cast<String, dynamic>();
+      if (h.containsKey('pong')) {
+        _lastPong = DateTime.now();
+        return;
+      }
+      if (h['push'] case final String topic) {
+        _pushCount++;
+        onPush(
+          HostPush(
+            topic,
+            h['value'],
+            h['seq'] as int? ?? 0,
+            initial: h['initial'] == true,
+          ),
+        );
+        return;
+      }
       final p = _pending[h['id'] as int];
       if (p == null) return;
       p

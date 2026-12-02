@@ -1,4 +1,4 @@
-# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else, over a WebRTC tunnel with TURN relays
+# A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else, over a WebRTC tunnel with TURN relays; the Host pushes its changes so several devices share one screen
 
 チャットの画面に「キャンバス」のモードを足し、spirit（Codex の thread）が道具でキャンバスに好きなものを置けるかを確かめます。
 入力欄はそのままです。上の履歴の代わりに、spirit が文字・絵・3D の自分の姿・写真・動画・音声・ボタン・選択肢・入力欄を座標を決めて置き、
@@ -48,6 +48,8 @@
   別の端末の書き込みに 0.6 秒で追従した。Sol に家族のメモの画面を頼むと、Host のメモを読み書きし 5 秒ごとに更新する画面を 7.7 分で作って保存した（[Part 18](#part-18-キャンバスから家族の-pchost読み書きする)）
 - **Part 19: その口を WebRTC のデータチャネル越しにした（TURN の中継も）。** Mac と Pixel 6 から、つなぐまで 0.8〜1.3 秒、小さな要求の中央値は直接 2〜16 ms・TURN の中継 14〜22 ms、約 300 KB の写真は 63〜215 ms。
   Host 側が落ちても約 5 秒で張り直した。Sol は TURN の中継越しに、写真のアルバムと家族で共有するお気に入りを 4.3 分で作った（[Part 19](#part-19-家族の-pc-への口を-webrtc-のトンネルにする)）
+- **Part 20: Host から変化を押し出す口（スクリプトの `sg.on('host', …)`、ページの `sg.onHost`）を足した。** TURN の中継越しの 3 台（Mac 2 つ・iOS Simulator）で、変化が各端末に届いて Host へ返るまで中央値 11〜15 ms、
+  3 台で同時に押した 30 回はすべて数えられ、全員の画面が同じ数になった。Sol は早押しクイズを 7.4 分で作り、3 台で同時に押した 3 問とも、全員の画面に同じ勝者が出た（[Part 20](#part-20-host-から変化を押し出す複数の端末で同じ画面)）
 
 | | |
 | --- | --- |
@@ -950,7 +952,7 @@ Host を直し、中継の失敗の文も「届かない」と決めつけない
 - **web のページは、Host 以外にも出られる。** `https://example.com/` は CORS で失敗したが、どこからでも許す `https://api.github.com/zen` には 200 で届いた。
   Host だけに絞れているのはスクリプトと `host://` の口で、ページそのものには通信先の制限がない。オーナーの判断で、ページが外へ届くのは許す（絞らない）
 - 確かめたのは同じ機の HTTP だけ。WebRTC のデータチャネル越しの遅さ（TURN を通ると 1 往復が数十〜数百 ms）、つながっていないあいだの扱い、Host の上の受け口を誰が書くか（spirit に書かせるなら許す範囲）は見ていない
-- 本文は 1 MB まで、1 回 15 秒で打ち切る。Host からキャンバスへ知らせる（押し出す）口はなく、画面は読みに行く（Sol の画面は 5 秒ごと）
+- 本文は 1 MB まで、1 回 15 秒で打ち切る。この Part では Host からキャンバスへ知らせる口がなく、画面は読みに行く（Sol の画面は 5 秒ごと。Part 20 で押し出しを足した）
 
 ## Part 19: 家族の PC への口を WebRTC のトンネルにする
 
@@ -1009,7 +1011,59 @@ TURN の中継だけのトンネルで（macOS）、「家の PC にある写真
 
 - 要求の本文は 1 回 192 KB まで（データチャネルの 1 つの通信に収める。base64 で 4/3 倍になる）。答えは断片に分けるので、大きくてもよい
 - 最初のつなぎは lab の HTTP。Spirits Garden のシグナリング・中継チケット・つなぎ直しには載せていない。iOS・Windows（build もしていない）、携帯の回線は見ていない
-- Host から画面へ知らせる口はまだ無く、画面のほうから読みに行く
+- Host から画面へ知らせる口は、この時点では無く、画面のほうから読みに行っていた（Part 20 で足した）
+
+## Part 20: Host から変化を押し出す（複数の端末で同じ画面）
+
+Part 18・19 では、端末が Host を読みに行っていた（1〜5 秒ごと）。Host の値が変わったら、その場で聞いている全端末へ押し出す口を足した。
+
+```js
+// スクリプト: Host の "board" の変化を受ける（今の値が最初に initial として来る）
+sg.on('host', 'board', ev => sg.set({ a: ev.value.a, b: ev.value.b }));
+// 自分の操作は Host へ送るだけ。結果は上の知らせで全員に届く
+sg.on('press', 'vote-a', () => sg.http('/kv/board/add', { body: { a: 1 } }));
+```
+
+- **Host 側:** `host_server.py` が `/kv/<key>` と `/notes` の変化を `GET /events`（server-sent events）で流す。`host_peer.py` がそれを読み、その話題を聞いている端末のデータチャネルへ `{"push": 話題, "value", "seq"}` を送る。
+  端末が `{"sub": 話題}` を送ると、まず今の値（`initial`）を返す。同時に押されても数がずれないよう、`POST /kv/<key>/add`（値の数を Host でまとめて足す）を足した
+- **端末側:** スクリプトの `sg.on('host', 話題, fn)` とページの `sg.onHost(話題, fn)` が、`HostLink` の知らせを受ける。聞いている話題はつなぎ直しても送り直し、聞いている間はトンネルが切れたら自分で開き直す。
+  聞いている間は 2 秒ごとに ping を送り、6 秒返事が無ければ切れたとみなす（ICE だけでは約 18 秒かかった）
+- **spirit への説明:** 家族で画面を共有するときは「したことを Host へ送り、Host が唯一の状態を持ち、押し出された値から描く。自分の端末でしたことからは描かない」
+
+### モデルなしの確認
+
+`multi_check.py`: 3 台に同じ投票の画面（スクリプトの棒と、ページの数）を置き、どの画面も Host から押し出された値だけで描く。押すたびに各端末のスクリプトが Host へ受け取りの印を返し、Host の時計で、変化から印が届くまでを測る。
+3 台とも TURN の中継だけ（`HOST_RTC_RELAY=1`）。Pixel 6 は、このときワイヤレスデバッグが切れていて使えなかったので、Mac のアプリを 2 つと iOS Simulator（iPhone 18 Pro Max）を使った。どれも Host と同じ Mac の上。
+
+| 確かめたこと | 結果 |
+| --- | --- |
+| 3 台が順に 10 回押す | 変化 → 各端末 → Host の印まで、中央値 13・15・13 ms（最大 94 ms） |
+| 3 台で同時に 10 回ずつ押す（30 回が 0.02 秒の間に） | 30 回すべて数えられた（A は 6 → 36）。全員の画面とページが 0.26 秒で同じ数になった。押し合いの間は印まで中央値 104〜114 ms |
+| spirit の道具（`host_http`）で Host に書く | 全員の画面が 0.02 秒以内に変わった（確認の読み取りの間隔より短い） |
+| 最初に画面を置いてから全員がそろうまで | 1.3 秒（トンネルを開くところから） |
+| Host 側（`host_peer.py`）を再起動し、その間に値を変える | 全員が新しい値になるまで 16 秒。ping のある 2 台は「no pong」で切れたと知り、Host 側が戻って約 7 秒でつなぎ直した。残る 1 台は ping を足す前の build のまま動いていて、ICE が失敗を知らせるまで待ち、約 15 秒かかった |
+
+結果は [results/multi-check.json](results/multi-check.json)。
+
+### gpt-6.2-sol に流した結果
+
+TURN の中継だけのトンネルで（macOS）、「家族みんなが自分のスマホから同時に参加できる、早押しクイズを作って。誰が一番早く押したかが、全員の画面にすぐ出るようにして。」
+
+- 7.4 分、道具 28 回、出力 17,613 トークン（入力 801,992、うち 760,704 はキャッシュ）
+- web の要素 1 つ（HTML 24,573 字）で、参加コードで入る部屋・司会・10 問の早押しクイズを作った。部屋は `/kv/<部屋>`、全員の画面は `sg.onHost` で部屋と問題の変化を受ける
+- **早押しの判定を Host に任せた:** 押すと `POST /kv/<問題>/add {total: 1, <その人>: 1}` を送り、返ってきた `total` が 1 になった端末が一番。Host がまとめて足すので、同時に押しても一番は 1 人に決まる
+- 自分で 2 つの画面から同時に押して、両方に同じ勝者が出ることを確かめてから、問題を `params` にして `family-buzzer` として保存した（[scenes/family-buzzer.json](scenes/family-buzzer.json)）
+
+`play_check.py` で 3 台から遊んだ。1 台目が部屋を作り、残りがコードで入り、各問で 3 台が同時に押した。3 問とも、3 台の画面に同じ勝者が出た（パパ・パパ・こども）。iPhone の縦の画面では、Sol のページが 1 列に組み替わった。
+
+![3 台の画面に同じ勝者（左 2 つは Mac、右は iOS Simulator）](results/multi-sol-buzzer.jpg)
+
+### 分かった制約
+
+- 押し出しはトンネル（`HOST_RTC`）だけ。`HOST_URL` の HTTP 直結には無い
+- 取りこぼしは、つなぎ直したときに今の値（`initial`）を受け直して埋める。その間の途中の変化は届かない（最後の値だけ）
+- ping は 2 秒ごとに約 60 バイト、聞いている話題がある間だけ。Spirits Garden に載せるなら、今あるつながりの見張りと 1 つにする
+- 携帯の回線・実機（Pixel 6 も含む）・4 台以上は見ていない。Host と端末が同じ Mac の上なので、中継の往復は Cloudflare までの近い道
 
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
@@ -1025,7 +1079,7 @@ TURN の中継だけのトンネルで（macOS）、「家の PC にある写真
 
 ## 次の一手（この lab の結果から）
 
-Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18、その WebRTC のトンネルは Part 19 で作った。残り:
+Part 1 で挙げた「押したときの結果を宣言する」「時間の並び」「spirit が書くスクリプト」「通知の区別」は Part 2、「作り置きの保存・呼び出し・差し替え」と音は Part 3、WebView は Part 4、画面の大きさに合わせるのは Part 5、WebView の撮影は Part 6、声と体の重ね合わせは Part 9、3D の世界は Part 11・12、Blender のモデルは Part 13・14、物を見る体と 5 体は Part 15、体ごとのモーションは Part 16、チャットの中のキャンバスは Part 17、家族の PC（Host）への読み書きは Part 18、その WebRTC のトンネルは Part 19、Host からの押し出しは Part 20 で作った。残り:
 
 1. **スマートフォンで spirit を動かす**（別のマシンの spirit から端末のキャンバスを動かす形。この lab の範囲外）
 2. **安全領域（ノッチ・ホームバー）を渡す。** 大きさと向きは Part 5 で渡すようにした。スマートフォンでは、隠れる部分を避けるための余白も要る
@@ -1038,7 +1092,7 @@ Part 1 で挙げた「押したときの結果を宣言する」「時間の並�
 9. **3D をスマートフォンで。** 物理の空・粒子・モデルの重さと、VRM 5 体（約 1.4 GB）のメモリを、iPhone・Android の実機で確かめる。Part 12 の「5 fps へ落ちて戻らない」は、窓の位置（Part 15）で起きるかを確かめて閉じる
 10. **体とモーションを spirit に使わせる。** 5 体の配役・見る先・モーションの選び方を spirit に任せた場面を作らせる。配布の VRMA（表情・視線のトラック付き）を足して比べる
 11. **骨で動くモデル・手の形・母音の口。** 骨入りの glTF の当たり判定、指のポーズ、`ih`・`ou`・`ee`・`oh` の口（Part 16 の前にまとめた「VRM でできる表現」の残り）
-12. **Host への口を Spirits Garden に載せる。** Part 19 のトンネルを、Spirits Garden の Host とのつながり（シグナリング・中継チケット・つなぎ直し）の上の 1 本のチャネルにする。Host から画面へ押し出す知らせを決める。Host の上の受け口を spirit に書かせるかを決める
+12. **Host への口を Spirits Garden に載せる。** Part 19 のトンネルを、Spirits Garden の Host とのつながり（シグナリング・中継チケット・つなぎ直し）の上の 1 本のチャネルにする。Part 20 の押し出しと ping を、Spirits Garden の今のつながりの見張りとまとめる。Host の上の受け口を spirit に書かせるかを決める
 
 ## Run
 
@@ -1075,6 +1129,10 @@ iOS・Android: `DEVICE=<udid> mise -C 2026/11/26/spirit-canvas run run-ios`・`D
 WebRTC のトンネル（Part 19）: `host_server.py` に加えて、`set -a; . ~/src/github.com/kiarina/dotfiles-private/cloudflare/spirits-garden-turn.env; set +a; uv run 2026/11/26/spirit-canvas/host_peer.py 8821 http://127.0.0.1:8820 &`（TURN の鍵が無ければ STUN だけ）。
 `HOST_RTC=http://127.0.0.1:8821 [HOST_RTC_RELAY=1] NO_SPIRIT=1 CONTROL_PORT=8813 mise run run` で起動し、`python3 2026/11/26/spirit-canvas/tunnel_check.py <名前> <ポート> 8820 [host_peer を起こし直すコマンド]`。
 Android は `mise run run-android -- --dart-define=HOST_RTC=http://<この Mac の LAN のアドレス>:8821 [--dart-define=HOST_RTC_RELAY=1]`。
+
+Host からの押し出し（Part 20）: Part 19 と同じく `host_server.py` と `host_peer.py` を立て、端末ごとに `CONTROL_PORT` を変えて起動し、
+`python3 2026/11/26/spirit-canvas/multi_check.py <名前> 8820 mac:8813 ios:8814 ... [--restart "<host_peer を起こし直すコマンド>"]`。
+Sol の早押しクイズは `python3 2026/11/26/spirit-canvas/play_check.py <名前> family-buzzer mac:8813 ios:8814 ...`。
 
 モーション（Part 16）: `python3 2026/11/26/spirit-canvas/make_vrma_motions.py` が `work/assets/vrma/` に書く（`run` の既定の `VRMA_DIR`）。`motion_check.py <名前> <ポート> default <ファイル名> ...`。
 

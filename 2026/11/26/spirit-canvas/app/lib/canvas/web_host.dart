@@ -85,6 +85,24 @@ class WebHost {
   Future<void> start() async {
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     _server!.listen(_serve);
+    HostLink.instance.pushes.listen((p) {
+      for (final MapEntry(key: id, value: topics) in _hostTopics.entries) {
+        if (topics.contains(p.topic) || topics.contains('*')) _toPage(id, p);
+      }
+    });
+  }
+
+  /// Topics each page listens to (`sg.onHost`).
+  final _hostTopics = <String, Set<String>>{};
+
+  void _toPage(String id, HostPush p) {
+    final c = pages[id];
+    if (c == null) return;
+    unawaited(
+      c
+          .evaluate('window.sg && sg.__host(${jsonEncode(p.toJson())}); 1')
+          .catchError((Object _) => 0),
+    );
   }
 
   String pageUrl(String id, int version) =>
@@ -99,6 +117,7 @@ class WebHost {
   void setPage(String id, String html) => _pages[id] = html;
 
   void remove(String id) {
+    _hostTopics.remove(id);
     _pages.remove(id);
     pages.remove(id);
     lastGood.remove(id);
@@ -235,6 +254,13 @@ class WebHost {
     if (m['type'] == 'state') {
       states[id] = m['state'];
     }
+    if (m['type'] == 'host_listen') {
+      final topic = '${m['topic']}';
+      (_hostTopics[id] ??= {}).add(topic);
+      final known = HostLink.instance.listen(topic);
+      if (known != null) _toPage(id, known);
+      return;
+    }
     onMessage?.call(id, m);
   }
 
@@ -280,6 +306,7 @@ const _shim = r'''
 (function () {
   var base = '__ASSET_BASE__';
   var hostBase = '__HOST_BASE__';
+  var hostFns = {};
   var id = __ID__;
   function fix(v) { return typeof v === 'string' ? v.split('asset://').join(base).split('host://').join(hostBase) : v; }
   function post(m) {
@@ -300,6 +327,17 @@ const _shim = r'''
     setState: function (state) { window.sg.state = state; post({ type: 'state', state: state }); },
     state: null,
     log: function () { post({ type: 'log', text: Array.prototype.join.call(arguments, ' ') }); },
+    // The Host's changes of a topic (a /kv key, "notes", "*"): fn({id,
+    // value, seq, initial}); the value now comes first.
+    onHost: function (topic, fn) {
+      (hostFns[topic] = hostFns[topic] || []).push(fn);
+      post({ type: 'host_listen', topic: String(topic) });
+    },
+    __host: function (e) {
+      [].concat(hostFns[e.id] || [], hostFns['*'] || []).forEach(function (fn) {
+        try { fn(e); } catch (err) { post({ type: 'error', text: 'onHost: ' + err }); }
+      });
+    },
   };
   window.addEventListener('error', function (e) {
     post({ type: 'error', text: String(e.message) + ' @' + e.lineno });
