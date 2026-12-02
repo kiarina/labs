@@ -746,9 +746,47 @@ class HomePageState extends State<HomePage> {
             from - 1,
             lines.length,
           );
+          // Long lines (CSS on one line) are cut unless full: find shows
+          // the part around what you look for.
+          final full = a['full'] == true;
+          String cut(String l) => full || l.length <= 300
+              ? l
+              : '${l.substring(0, 300)}…(+${l.length - 300} chars: use find, or full: true)';
           return ToolOutcome(
             '$path, lines $from-$to of ${lines.length}:\n'
-            '${[for (var i = from; i <= to; i++) '$i\t${lines[i - 1]}'].join('\n')}',
+            '${[for (var i = from; i <= to; i++) '$i\t${cut(lines[i - 1])}'].join('\n')}',
+          );
+        case 'find':
+          // grep: the places that hold `query` (or the `regex`), each with
+          // the text around it on its line, exactly as in the file, to copy
+          // into edit's old.
+          final f = sceneFiles.file(path);
+          if (!f.existsSync()) return ToolOutcome('no file $path', ok: false);
+          final q = a['query'] as String? ?? '';
+          if (q.isEmpty) return ToolOutcome('query is empty', ok: false);
+          final Pattern pat = a['regex'] == true ? RegExp(q) : q;
+          final around = ((a['around'] as num?)?.toInt() ?? 80).clamp(0, 400);
+          final max = ((a['max'] as num?)?.toInt() ?? 20).clamp(1, 100);
+          final lines = f.readAsLinesSync();
+          final hits = <String>[];
+          var total = 0;
+          for (var i = 0; i < lines.length; i++) {
+            final l = lines[i];
+            for (final m in pat.allMatches(l)) {
+              total++;
+              if (hits.length >= max) continue;
+              final s0 = (m.start - around).clamp(0, l.length);
+              final e0 = (m.end + around).clamp(0, l.length);
+              hits.add(
+                'line ${i + 1}, col ${m.start + 1}: '
+                '${s0 > 0 ? '…' : ''}${l.substring(s0, e0)}${e0 < l.length ? '…' : ''}',
+              );
+            }
+          }
+          return ToolOutcome(
+            total == 0
+                ? 'not found in $path'
+                : '$total in $path${total > hits.length ? ' (first ${hits.length})' : ''}:\n${hits.join('\n')}',
           );
         case 'write':
         case 'edit':

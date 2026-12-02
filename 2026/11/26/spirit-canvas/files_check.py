@@ -59,6 +59,10 @@ def main():
     out["view_page"] = [e.get("html") for e in view["elements"] if e.get("type") == "web"]
     out["view_script_files"] = view.get("script_files")
     out["title_before"] = page("document.querySelector('h1')?.textContent")
+    # Finding the place to change, without reading the file.
+    out["find"] = tool("canvas_file", {"action": "find", "path": f"{COPY}/{PAGE}.html", "query": "家族の早押しクイズ", "around": 30})
+    out["find_regex"] = tool("canvas_file", {"action": "find", "path": f"{COPY}/{PAGE}.html", "query": "--accent:#[0-9a-f]+", "regex": True, "around": 20})
+    out["read_cut_chars"] = len(tool("canvas_file", {"action": "read", "path": f"{COPY}/{PAGE}.html", "from_line": 1, "to_line": 6}))
     # A part of the page, in place.
     out["read_head"] = tool("canvas_file", {"action": "read", "path": f"{COPY}/{PAGE}.html", "from_line": 1, "to_line": 6})
     out["edit_page"] = tool("canvas_file", {"action": "edit", "path": f"{COPY}/{PAGE}.html",

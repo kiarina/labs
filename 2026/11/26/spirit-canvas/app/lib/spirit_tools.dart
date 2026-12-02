@@ -18,7 +18,7 @@ String get spiritInstructions => SceneFiles.enabled
     : kSpiritInstructions;
 
 const _filesParagraph =
-    '''A saved screen is a folder: scene.json and its files. Each web element's page is one HTML file that holds its own CSS and JavaScript, and each script is a .js file; scene.json names them (./page.html). To change part of a saved screen's page or script, do not send the whole page again: read the file with canvas_file and replace just that part (action "edit"); the canvas reloads that page or script at once, and the change is already saved. Changes made with the other tools (elements, state) are kept by canvas_save.''';
+    '''A saved screen is a folder: scene.json and its files. Each web element's page is one HTML file that holds its own CSS and JavaScript, and each script is a .js file; scene.json names them (./page.html). To change part of a saved screen's page or script, do not send the whole page again: find the part with canvas_file (action "find": it shows the text around what you look for, without reading the whole file) and replace just that part (action "edit"); the canvas reloads that page or script at once, and the change is already saved. Changes made with the other tools (elements, state) are kept by canvas_save.''';
 
 /// The canvas tools the spirit gets (Codex `dynamicTools`, JSON Schema).
 final List<Map<String, dynamic>> kCanvasTools = [
@@ -402,8 +402,12 @@ final List<Map<String, dynamic>> kCanvasTools = [
     'description':
         'Read and change the files of a saved screen (its pages and '
         'scripts), as <screen>/<file>, like quiz/page.html. list: the files '
-        'of a screen (path is the screen\'s name). read: the text (with '
-        'from_line/to_line for a part; lines are numbered). edit: replace '
+        'of a screen (path is the screen\'s name). find: the places that '
+        'hold query (regex: true for a pattern), each with the text around '
+        'it (around, 80 characters by default) exactly as in the file: the '
+        'cheap way to see what to change. read: the text (with '
+        'from_line/to_line for a part; lines are numbered; lines over 300 '
+        'characters are cut unless full: true). edit: replace '
         'old with new, where old is a part of the file copied exactly, '
         'long enough to be found once (all: true replaces every one). '
         'write: the whole file. After edit or write, what on the canvas came '
@@ -414,7 +418,7 @@ final List<Map<String, dynamic>> kCanvasTools = [
       'properties': {
         'action': {
           'type': 'string',
-          'enum': ['list', 'read', 'edit', 'write'],
+          'enum': ['list', 'find', 'read', 'edit', 'write'],
         },
         'path': {'type': 'string'},
         'from_line': {'type': 'integer'},
@@ -423,6 +427,11 @@ final List<Map<String, dynamic>> kCanvasTools = [
         'new': {'type': 'string'},
         'all': {'type': 'boolean'},
         'text': {'type': 'string'},
+        'query': {'type': 'string'},
+        'regex': {'type': 'boolean'},
+        'around': {'type': 'integer'},
+        'max': {'type': 'integer'},
+        'full': {'type': 'boolean'},
       },
       'required': ['action', 'path'],
       'additionalProperties': false,

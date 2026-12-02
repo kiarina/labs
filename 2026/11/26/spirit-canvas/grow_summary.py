@@ -13,6 +13,8 @@ for n in range(1, 6):
     tool_entries = [e for e in d["entries"] if e["role"] == "tool"]
     whole = sum(1 for e in tool_entries if e["tool"] in ("canvas_put", "canvas_update") and '"html"' in e["text"])
     edits = sum(1 for e in tool_entries if e["tool"] == "canvas_file" and '"edit"' in e["text"])
+    finds = sum(1 for e in tool_entries if e["tool"] == "canvas_file" and '"find"' in e["text"])
+    reads = sum(1 for e in tool_entries if e["tool"] == "canvas_file" and '"read"' in e["text"])
     writes = sum(1 for e in tool_entries if e["tool"] == "canvas_file" and '"write"' in e["text"])
     # The usage is the conversation's running total: a turn is the difference.
     tot = t["usage"]["total"]
@@ -22,6 +24,6 @@ for n in range(1, 6):
     rows.append({"turn": n, "s": d["waited_s"], "tools": len(tools), "output": u["outputTokens"],
                  "reasoning": u["reasoningOutputTokens"], "input": u["inputTokens"], "cached": u["cachedInputTokens"],
                  "tool_log_chars": sent,
-                 "page_sent_whole": whole, "file_edits": edits, "file_writes": writes,
+                 "page_sent_whole": whole, "file_edits": edits, "file_finds": finds, "file_reads": reads, "file_writes": writes,
                  "spirit": next((e["text"] for e in reversed(d["entries"]) if e["role"] == "spirit"), "")[:160]})
 print(json.dumps(rows, ensure_ascii=False, indent=1))

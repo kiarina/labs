@@ -2,11 +2,11 @@
 # Grows one small app with the spirit over five turns (Part 21), with pages
 # and scripts as files (SCENE_FILES=1) or inside the JSON (SCENE_FILES=0).
 # Each turn is recorded by drive.py under work/logs/grow-<form>-<n>.*
-# usage: grow_check.sh files|inside [port]
+# usage: grow_check.sh files|grep|inside [port]  (files and grep both use files; the name keeps the runs apart)
 set -euo pipefail
 cd "$(dirname "$0")"
 form="$1"; port="${2:-8813}"
-files=$([ "$form" = files ] && echo 1 || echo 0)
+files=$([ "$form" = inside ] && echo 0 || echo 1)
 SCENE_FILES=$files CONTROL_PORT=$port START_MODE=canvas nohup mise run run > "work/logs/grow-$form-run.log" 2>&1 &
 for i in $(seq 60); do curl -s -m1 "127.0.0.1:$port/state" | grep -q '"running":true' && break; sleep 1; done
 prompts=(
