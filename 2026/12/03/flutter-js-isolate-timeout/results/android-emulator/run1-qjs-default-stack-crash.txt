@@ -1,0 +1,40 @@
+I flutter : [lab] start basic:flutter_js
+I flutter : [lab] done basic:flutter_js in 1295 ms
+I flutter : [lab] start quickjs_bridge
+I flutter : [lab] done quickjs_bridge in 10027 ms
+I flutter : [lab] start basic:qjs
+I flutter : [lab] done basic:qjs in 1267 ms
+I flutter : [lab] start limit:qjs
+I flutter : [lab] done limit:qjs in 14721 ms
+I flutter : [lab] start variants:qjs
+I flutter : [lab] variants qjs catch: {stopped_after_ms: 256.247, reply: !ERROR: JSException: interrupted at <eval> (script.js:1:1), next_eval: alive, next_eval_ms: 0.667}
+I flutter : [lab] variants qjs finally: {stopped_after_ms: 250.438, reply: !ERROR: JSException: interrupted at <eval> (script.js:1:1), next_eval: alive, next_eval_ms: 0.298, finally_ran: null}
+I flutter : [lab] variants qjs handler_from_event: {stopped_after_ms: 250.609, reply: !ERROR: JSException: interrupted at <anonymous> (script.js:1:1) at <anonymous> (s…, next_eval: alive, next_eval_ms: 0.722}
+I flutter : [lab] variants qjs host_calls_in_loop: {stopped_after_ms: 262.416, reply: !ERROR: JSException: interrupted at ask (script.js:11:60) at <eval> (script.js:1:…, next_eval: alive, next_eval_ms: 2.404}
+F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x7419d56d98 in tid 4940 (DartWorker), pid 4852 (.js_isolate_lab)
+F DEBUG   :       #00 pc 0000000000066330  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #01 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #02 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #03 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #04 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #05 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #06 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #07 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #08 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #09 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #10 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #11 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #12 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #13 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #14 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #15 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #16 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #17 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #18 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #19 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #20 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #21 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #22 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #23 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #24 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)
+F DEBUG   :       #25 pc 0000000000067ec4  base.apk!libqjs_dart.so (BuildId: d37dbf1c816c692196206f4eff1861e1d2b720fc)

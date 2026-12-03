@@ -1,0 +1,77 @@
+{
+  "os": "macos Version 27.2.1 (Build 26B131)",
+  "dart": "3.13.2 (stable) (Tue Aug 25 01:01:12 2026 -0700) on \"macos_arm64\"",
+  "release_build": true,
+  "kill:flutter_js": {
+    "kill_idle_worker_exit_ms": {
+      "n": 10,
+      "min": 0.052,
+      "median": 0.077,
+      "p95": 0.169,
+      "max": 0.169,
+      "mean": 0.085
+    },
+    "kill_20ms_into_infinite_loop_with_250ms_limit_exit_ms": {
+      "n": 10,
+      "min": 229.627,
+      "median": 232.101,
+      "p95": 235.004,
+      "max": 235.004,
+      "mean": 232.035
+    },
+    "memory_mb": {
+      "start": {
+        "rss": 130,
+        "footprint": 97
+      },
+      "after_30_workers_disposed": {
+        "rss": 148,
+        "footprint": 99
+      },
+      "after_30_more_workers_killed_without_dispose": {
+        "rss": 616,
+        "footprint": 567
+      },
+      "after_30_more_workers_disposed": {
+        "rss": 633,
+        "footprint": 567
+      }
+    }
+  },
+  "kill:qjs": {
+    "kill_idle_worker_exit_ms": {
+      "n": 10,
+      "min": 0.066,
+      "median": 0.084,
+      "p95": 0.163,
+      "max": 0.163,
+      "mean": 0.09
+    },
+    "kill_20ms_into_infinite_loop_with_250ms_limit_exit_ms": {
+      "n": 10,
+      "min": 227.891,
+      "median": 228.74,
+      "p95": 229.529,
+      "max": 229.529,
+      "mean": 228.72
+    },
+    "memory_mb": {
+      "start": {
+        "rss": 636,
+        "footprint": 570
+      },
+      "after_30_workers_disposed": {
+        "rss": 653,
+        "footprint": 587
+      },
+      "after_30_more_workers_killed_without_dispose": {
+        "rss": 1102,
+        "footprint": 1036
+      },
+      "after_30_more_workers_disposed": {
+        "rss": 1117,
+        "footprint": 1051
+      }
+    }
+  }
+}

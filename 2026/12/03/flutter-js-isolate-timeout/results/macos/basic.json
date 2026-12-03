@@ -1,0 +1,121 @@
+{
+  "os": "macos Version 27.2.1 (Build 26B131)",
+  "dart": "3.13.2 (stable) (Tue Aug 25 01:01:12 2026 -0700) on \"macos_arm64\"",
+  "release_build": true,
+  "basic:flutter_js": {
+    "backend": "JavaScriptCore",
+    "1+2": "3",
+    "sync_host_return": "answer:x",
+    "handler_state_n": 2,
+    "promise_state_p": 5,
+    "async_state_a": 1,
+    "timer_100ms_count_in_1050ms": 8,
+    "js_timezone_offset_min": "-540",
+    "dart_timezone_offset_min": -540,
+    "js_local_hours_of_noon": "12",
+    "syntax_error": "!ERROR: Unexpected token '='. Expected a parameter pattern or a ')' in parameter list. \n  at undefined",
+    "throw": "!ERROR: boom \n  at global code@",
+    "fib27_ms": {
+      "n": 5,
+      "min": 15.864,
+      "median": 17.583,
+      "p95": 28.913,
+      "max": 28.913,
+      "mean": 19.832
+    },
+    "spawn_to_ready_ms": {
+      "n": 20,
+      "min": 0.587,
+      "median": 0.658,
+      "p95": 1.04,
+      "max": 1.116,
+      "mean": 0.708
+    },
+    "engine_create_in_worker_ms": {
+      "n": 20,
+      "min": 0.532,
+      "median": 0.589,
+      "p95": 0.868,
+      "max": 0.999,
+      "mean": 0.632
+    },
+    "spawn_to_first_result_ms": {
+      "n": 20,
+      "min": 0.629,
+      "median": 0.712,
+      "p95": 1.157,
+      "max": 1.177,
+      "mean": 0.766
+    },
+    "create_on_ui_isolate_ms": {
+      "n": 20,
+      "min": 0.251,
+      "median": 0.275,
+      "p95": 0.291,
+      "max": 0.693,
+      "mean": 0.294
+    },
+    "two_engines_one_isolate": {
+      "a_asks": "B",
+      "b_asks": "B"
+    }
+  },
+  "basic:qjs": {
+    "backend": "QuickJS-ng (qjs)",
+    "1+2": "3",
+    "sync_host_return": "answer:x",
+    "handler_state_n": 2,
+    "promise_state_p": 5,
+    "async_state_a": 1,
+    "timer_100ms_count_in_1050ms": 9,
+    "js_timezone_offset_min": "-540",
+    "dart_timezone_offset_min": -540,
+    "js_local_hours_of_noon": "12",
+    "syntax_error": "!ERROR: JSException: variable name expected\n    at script.js:1:5\n",
+    "throw": "!ERROR: JSException: boom\n    at <eval> (script.js:1:11)\n",
+    "fib27_ms": {
+      "n": 5,
+      "min": 16.251,
+      "median": 18.243,
+      "p95": 31.119,
+      "max": 31.119,
+      "mean": 20.752
+    },
+    "spawn_to_ready_ms": {
+      "n": 20,
+      "min": 0.161,
+      "median": 0.175,
+      "p95": 0.234,
+      "max": 0.283,
+      "mean": 0.187
+    },
+    "engine_create_in_worker_ms": {
+      "n": 20,
+      "min": 0.111,
+      "median": 0.121,
+      "p95": 0.165,
+      "max": 0.181,
+      "mean": 0.128
+    },
+    "spawn_to_first_result_ms": {
+      "n": 20,
+      "min": 0.191,
+      "median": 0.208,
+      "p95": 0.272,
+      "max": 0.322,
+      "mean": 0.222
+    },
+    "create_on_ui_isolate_ms": {
+      "n": 20,
+      "min": 0.098,
+      "median": 0.102,
+      "p95": 0.106,
+      "max": 0.108,
+      "mean": 0.102
+    },
+    "two_engines_one_isolate": {
+      "a_asks": "A",
+      "b_asks": "B"
+    }
+  }
+}

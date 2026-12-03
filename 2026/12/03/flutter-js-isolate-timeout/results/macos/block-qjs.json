@@ -1,0 +1,91 @@
+{
+  "os": "macos Version 27.2.1 (Build 26B131)",
+  "dart": "3.13.2 (stable) (Tue Aug 25 01:01:12 2026 -0700) on \"macos_arm64\"",
+  "release_build": true,
+  "block:qjs": {
+    "idle": [
+      {
+        "window_s": 3.002,
+        "frames": 360,
+        "fps": 119.911,
+        "max_frame_gap_ms": 9.374,
+        "timer_ticks": 300,
+        "max_timer_gap_ms": 12.728
+      },
+      {
+        "window_s": 3.003,
+        "frames": 361,
+        "fps": 120.219,
+        "max_frame_gap_ms": 9.136,
+        "timer_ticks": 300,
+        "max_timer_gap_ms": 12.612
+      },
+      {
+        "window_s": 3.003,
+        "frames": 360,
+        "fps": 119.881,
+        "max_frame_gap_ms": 9.281,
+        "timer_ticks": 301,
+        "max_timer_gap_ms": 13.571
+      }
+    ],
+    "same_isolate_1s_loop": [
+      {
+        "window_s": 3.001,
+        "frames": 241,
+        "fps": 80.301,
+        "max_frame_gap_ms": 1007.558,
+        "timer_ticks": 202,
+        "max_timer_gap_ms": 1001.967
+      },
+      {
+        "window_s": 3.001,
+        "frames": 238,
+        "fps": 79.312,
+        "max_frame_gap_ms": 1028.886,
+        "timer_ticks": 198,
+        "max_timer_gap_ms": 1031.675
+      },
+      {
+        "window_s": 3.002,
+        "frames": 242,
+        "fps": 80.617,
+        "max_frame_gap_ms": 1000.979,
+        "timer_ticks": 201,
+        "max_timer_gap_ms": 1004.061
+      }
+    ],
+    "worker_isolate_infinite_loop_2500ms_limit": [
+      {
+        "window_s": 3.001,
+        "frames": 361,
+        "fps": 120.28,
+        "max_frame_gap_ms": 8.721,
+        "timer_ticks": 300,
+        "max_timer_gap_ms": 12.128,
+        "script_ran_ms": 2502.598,
+        "reply": "!ERROR: JSException: interrupted at <eval> (script.js:1:1)"
+      },
+      {
+        "window_s": 3.002,
+        "frames": 360,
+        "fps": 119.939,
+        "max_frame_gap_ms": 8.981,
+        "timer_ticks": 300,
+        "max_timer_gap_ms": 12.191,
+        "script_ran_ms": 2500.087,
+        "reply": "!ERROR: JSException: interrupted at <eval> (script.js:1:1)"
+      },
+      {
+        "window_s": 3.003,
+        "frames": 360,
+        "fps": 119.891,
+        "max_frame_gap_ms": 8.642,
+        "timer_ticks": 300,
+        "max_timer_gap_ms": 12.063,
+        "script_ran_ms": 2500.076,
+        "reply": "!ERROR: JSException: interrupted at <eval> (script.js:1:1)"
+      }
+    ]
+  }
+}

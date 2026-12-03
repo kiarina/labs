@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#MISE description="Run every experiment on macOS and write results/macos/*.json (opens the app's window several times; OUT=dir optional)"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+lab="$(pwd)"
+app="$lab/app/build/macos/Build/Products/Release/js_isolate_lab.app/Contents/MacOS/js_isolate_lab"
+[ -x "$app" ] || mise run build
+out="${OUT:-$lab/results/macos}"
+mkdir -p "$out" "$lab/work"
+
+# Each group is its own process: some experiments leave a thread spinning for
+# good, and the only way to stop it is to end the process.
+run() { # name, plan, seconds allowed
+  echo "==> $1"
+  LAB_RUN="$2" LAB_OUT="$out/$1.json" "$app" >"$lab/work/$1.log" 2>&1 &
+  local pid=$!
+  ( sleep "$3"; kill -9 "$pid" 2>/dev/null ) &
+  local guard=$!
+  wait "$pid" || echo "    $1 ended with $?"
+  kill "$guard" 2>/dev/null || true
+}
+
+run basic "basic:flutter_js,basic:qjs" 120
+# Frames are only counted in the first ~25 s of a process (see README), so
+# each engine's frame count gets its own short run.
+run block-flutter_js "block:flutter_js" 60
+run block-qjs "block:qjs" 60
+run limit "limit:flutter_js,limit:qjs" 180
+run kill "kill:flutter_js,kill:qjs" 180
+run latency-flutter_js "latency:flutter_js" 90
+run latency-qjs "latency:qjs" 90
+run process "process" 60
+run variants-flutter_js "variants:flutter_js" 180
+run variants-qjs "variants:qjs" 180
+run kill_busy-flutter_js "kill_busy:flutter_js" 60
+run kill_busy-qjs "kill_busy:qjs" 60
+ls -l "$out"

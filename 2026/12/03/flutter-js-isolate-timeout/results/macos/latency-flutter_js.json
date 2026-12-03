@@ -1,0 +1,90 @@
+{
+  "os": "macos Version 27.2.1 (Build 26B131)",
+  "dart": "3.13.2 (stable) (Tue Aug 25 01:01:12 2026 -0700) on \"macos_arm64\"",
+  "release_build": true,
+  "latency:flutter_js": {
+    "same_isolate_sync_ms": {
+      "n": 1000,
+      "min": 0.004,
+      "median": 0.004,
+      "p95": 0.01,
+      "max": 0.614,
+      "mean": 0.006,
+      "final_n": 1000
+    },
+    "worker_batch_press_to_app_state_ms": {
+      "n": 1000,
+      "min": 0.028,
+      "median": 0.041,
+      "p95": 0.084,
+      "max": 0.982,
+      "mean": 0.049,
+      "final_n": 1000
+    },
+    "worker_batch_10000_events_pipelined": {
+      "total_ms": 130.429,
+      "events_per_s": 76670,
+      "final_n": 11000,
+      "ui": {
+        "window_s": 0.13,
+        "frames": 5,
+        "fps": 38.332,
+        "max_frame_gap_ms": 95.884,
+        "timer_ticks": 7,
+        "max_timer_gap_ms": 62.374
+      }
+    },
+    "worker_batch_100000_sets_in_one_handler": {
+      "script_ms_in_worker": 165.485,
+      "until_app_has_all_ms": 202.721,
+      "messages": 1,
+      "changes": 100000,
+      "changes_per_s": 493289,
+      "ui": {
+        "window_s": 0.203,
+        "frames": 24,
+        "fps": 118.381,
+        "max_frame_gap_ms": 8.821,
+        "timer_ticks": 20,
+        "max_timer_gap_ms": 11.23
+      }
+    },
+    "worker_each_press_to_app_state_ms": {
+      "n": 1000,
+      "min": 0.021,
+      "median": 0.036,
+      "p95": 0.064,
+      "max": 0.178,
+      "mean": 0.04,
+      "final_n": 1000
+    },
+    "worker_each_10000_events_pipelined": {
+      "total_ms": 142.555,
+      "events_per_s": 70148,
+      "final_n": 11000,
+      "ui": {
+        "window_s": 0.143,
+        "frames": 4,
+        "fps": 28.058,
+        "max_frame_gap_ms": 113.217,
+        "timer_ticks": 6,
+        "max_timer_gap_ms": 75.814
+      }
+    },
+    "worker_each_100000_sets_in_one_handler": {
+      "script_ms_in_worker": 864.67,
+      "until_app_has_all_ms": 864.712,
+      "messages": 100000,
+      "changes": 100000,
+      "changes_per_s": 115645,
+      "ui": {
+        "window_s": 0.865,
+        "frames": 104,
+        "fps": 120.269,
+        "max_frame_gap_ms": 8.428,
+        "timer_ticks": 86,
+        "max_timer_gap_ms": 12.16
+      }
+    }
+  }
+}

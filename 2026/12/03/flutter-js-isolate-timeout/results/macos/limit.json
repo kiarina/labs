@@ -1,0 +1,174 @@
+{
+  "os": "macos Version 27.2.1 (Build 26B131)",
+  "dart": "3.13.2 (stable) (Tue Aug 25 01:01:12 2026 -0700) on \"macos_arm64\"",
+  "release_build": true,
+  "limit:flutter_js": {
+    "backend": "JavaScriptCore",
+    "jsc_symbol_lookup_error": null,
+    "limit_250ms": {
+      "stopped_after_ms_seen_by_app": {
+        "n": 10,
+        "min": 253.005,
+        "median": 265.936,
+        "p95": 266.62,
+        "max": 266.62,
+        "mean": 262.666
+      },
+      "stopped_after_ms_in_worker": {
+        "n": 10,
+        "min": 252.936,
+        "median": 265.896,
+        "p95": 266.574,
+        "max": 266.574,
+        "mean": 262.615
+      },
+      "reply_of_stopped_script": [
+        "null"
+      ],
+      "next_eval_same_context_ms": {
+        "n": 10,
+        "min": 0.04,
+        "median": 0.045,
+        "p95": 0.115,
+        "max": 0.115,
+        "mean": 0.053
+      },
+      "next_eval_result (expects 42)": [
+        "42"
+      ]
+    },
+    "limit_1000ms": {
+      "stopped_after_ms_seen_by_app": {
+        "n": 10,
+        "min": 1002.428,
+        "median": 1035.951,
+        "p95": 1047.717,
+        "max": 1047.717,
+        "mean": 1032.648
+      },
+      "stopped_after_ms_in_worker": {
+        "n": 10,
+        "min": 1002.377,
+        "median": 1035.909,
+        "p95": 1047.677,
+        "max": 1047.677,
+        "mean": 1032.602
+      },
+      "reply_of_stopped_script": [
+        "null"
+      ],
+      "next_eval_same_context_ms": {
+        "n": 10,
+        "min": 0.045,
+        "median": 0.05,
+        "p95": 0.057,
+        "max": 0.057,
+        "mean": 0.05
+      },
+      "next_eval_result (expects 42)": [
+        "42"
+      ]
+    },
+    "normal_eval_with_limit_ms_in_worker": {
+      "n": 100,
+      "min": 0.003,
+      "median": 0.004,
+      "p95": 0.01,
+      "max": 0.036,
+      "mean": 0.006
+    },
+    "normal_eval_without_limit_ms_in_worker": {
+      "n": 100,
+      "min": 0.003,
+      "median": 0.004,
+      "p95": 0.011,
+      "max": 0.055,
+      "mean": 0.005
+    },
+    "20_calls_of_100ms_under_250ms_limit_finished": 20
+  },
+  "limit:qjs": {
+    "backend": "QuickJS-ng (qjs)",
+    "limit_250ms": {
+      "stopped_after_ms_seen_by_app": {
+        "n": 10,
+        "min": 250.086,
+        "median": 250.103,
+        "p95": 250.841,
+        "max": 250.841,
+        "mean": 250.179
+      },
+      "stopped_after_ms_in_worker": {
+        "n": 10,
+        "min": 250.052,
+        "median": 250.062,
+        "p95": 250.754,
+        "max": 250.754,
+        "mean": 250.132
+      },
+      "reply_of_stopped_script": [
+        "!ERROR: JSException: interrupted at <eval> (script.js:1:1)"
+      ],
+      "next_eval_same_context_ms": {
+        "n": 10,
+        "min": 0.044,
+        "median": 0.046,
+        "p95": 0.076,
+        "max": 0.076,
+        "mean": 0.049
+      },
+      "next_eval_result (expects 42)": [
+        "42"
+      ]
+    },
+    "limit_1000ms": {
+      "stopped_after_ms_seen_by_app": {
+        "n": 10,
+        "min": 1000.106,
+        "median": 1000.13,
+        "p95": 1000.225,
+        "max": 1000.225,
+        "mean": 1000.144
+      },
+      "stopped_after_ms_in_worker": {
+        "n": 10,
+        "min": 1000.06,
+        "median": 1000.075,
+        "p95": 1000.101,
+        "max": 1000.101,
+        "mean": 1000.071
+      },
+      "reply_of_stopped_script": [
+        "!ERROR: JSException: interrupted at <eval> (script.js:1:1)"
+      ],
+      "next_eval_same_context_ms": {
+        "n": 10,
+        "min": 0.047,
+        "median": 0.063,
+        "p95": 0.089,
+        "max": 0.089,
+        "mean": 0.063
+      },
+      "next_eval_result (expects 42)": [
+        "42"
+      ]
+    },
+    "normal_eval_with_limit_ms_in_worker": {
+      "n": 100,
+      "min": 0.002,
+      "median": 0.003,
+      "p95": 0.005,
+      "max": 0.008,
+      "mean": 0.003
+    },
+    "normal_eval_without_limit_ms_in_worker": {
+      "n": 100,
+      "min": 0.002,
+      "median": 0.003,
+      "p95": 0.004,
+      "max": 0.006,
+      "mean": 0.003
+    },
+    "20_calls_of_100ms_under_250ms_limit_finished": 20
+  }
+}

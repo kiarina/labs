@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Build the macOS app (release)"
+set -euo pipefail
+cd "$(dirname "$0")/../../app"
+flutter pub get >/dev/null
+flutter build macos --release

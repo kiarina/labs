@@ -1,0 +1,12 @@
+I flutter : [lab] start variants:qjs
+I flutter : [lab] variants qjs catch: {stopped_after_ms: 250.434, reply: !ERROR: JSException: interrupted at <eval> (script.js:1:1), next_eval: alive, next_eval_ms: 0.281}
+I flutter : [lab] variants qjs finally: {stopped_after_ms: 250.83, reply: !ERROR: JSException: interrupted at <eval> (script.js:1:1), next_eval: alive, next_eval_ms: 0.446, finally_ran: null}
+I flutter : [lab] variants qjs handler_from_event: {stopped_after_ms: 250.565, reply: !ERROR: JSException: interrupted at <anonymous> (script.js:1:1) at <anonymous> (s…, next_eval: alive, next_eval_ms: 0.484}
+I flutter : [lab] variants qjs host_calls_in_loop: {stopped_after_ms: 263.521, reply: !ERROR: JSException: interrupted at ask (script.js:11:60) at <eval> (script.js:1:…, next_eval: alive, next_eval_ms: 1.379}
+I flutter : [lab] variants qjs recursion: {stopped_after_ms: 0.619, reply: !ERROR: JSException: Maximum call stack size exceeded at f (script.js:1:23) at f …, next_eval: alive, next_eval_ms: 1.362}
+I flutter : [lab] variants qjs promise_chain: {stopped_after_ms: 251.248, reply: queued, next_eval: alive, next_eval_ms: 0.816}
+I flutter : [lab] variants qjs async_loop: {stopped_after_ms: 250.506, reply: queued, next_eval: alive, next_eval_ms: 0.571}
+I flutter : [lab] variants qjs regex_backtracking: {stopped_after_ms: 250.694, reply: !ERROR: JSException: interrupted at exec (native) at test (native) at <eval> (scr…, next_eval: alive, next_eval_ms: 0.513}
+I flutter : [lab] variants qjs array_alloc_64mb_limit: {stopped_after_ms: 66.12, reply: !ERROR: JSException: [kind QJSABIValueKind.QJSABIValueKindNull], next_eval: alive, next_eval_ms: 1.945, rss_growth_mb: 0}
+I flutter : [lab] done variants:qjs in 5967 ms
+I flutter : [lab] LAB_DONE

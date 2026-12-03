@@ -18,6 +18,9 @@ git sparse-checkout set .gitignore .mise/tasks Makefile mise.toml YYYY/MM/DD/{sl
 
 ## Labs
 
+- 2026/12
+  - [Spirit-written JavaScript off the UI isolate with a time limit: flutter_js 0.8.7 (JavaScriptCore) and qjs 0.2.3 (QuickJS-ng) in a worker isolate on macOS; the engine's own limit vs Isolate.kill vs a process; cost of one-way messages](2026/12/03/flutter-js-isolate-timeout/README.md) - [flutter](tags/flutter.md), [dart](tags/dart.md), [javascript](tags/javascript.md), [flutter-js](tags/flutter-js.md), [quickjs](tags/quickjs.md), [javascriptcore](tags/javascriptcore.md), [isolate](tags/isolate.md), [ffi](tags/ffi.md), [sandbox](tags/sandbox.md), [macos](tags/macos.md)
+
 - 2026/11
   - [An LLM agent moves a VRM body with ARDY Mini text-to-motion in a Flutter app](2026/11/26/ardy-vrm-agent/README.md) - [flutter](tags/flutter.md), [vrm](tags/vrm.md), [llm-agent](tags/llm-agent.md), [codex](tags/codex.md), [motion-generation](tags/motion-generation.md), [webgpu](tags/webgpu.md), [webview](tags/webview.md), [onnx](tags/onnx.md)
   - [Concurrent Codex app-server realtime calls on gpt-live-1.1-codex (1, 2, 4 calls; separate processes vs threads in one process)](2026/11/26/codex-gpt-live-concurrent-calls/README.md) - [codex](tags/codex.md), [realtime](tags/realtime.md), [webrtc](tags/webrtc.md), [aiortc](tags/aiortc.md), [gpt-live](tags/gpt-live.md)

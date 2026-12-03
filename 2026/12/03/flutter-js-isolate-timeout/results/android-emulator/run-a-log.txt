@@ -1,0 +1,16 @@
+I flutter : [lab] start basic:flutter_js
+I flutter : [lab] done basic:flutter_js in 1318 ms
+I flutter : [lab] start quickjs_bridge
+I flutter : [lab] done quickjs_bridge in 10021 ms
+I flutter : [lab] start basic:qjs
+I flutter : [lab] done basic:qjs in 1321 ms
+I flutter : [lab] start limit:qjs
+I flutter : [lab] done limit:qjs in 14689 ms
+I flutter : [lab] start variants:flutter_js
+I flutter : [lab] variants flutter_js catch: {hung: true, waited_ms: 6001, kill_exit_ms: null}
+I flutter : [lab] variants flutter_js finally: {hung: true, waited_ms: 6001, kill_exit_ms: null}
+I flutter : [lab] variants flutter_js handler_from_event: {hung: true, waited_ms: 6001, kill_exit_ms: null}
+F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x7 in tid 5479 (DartWorker), pid 5332 (.js_isolate_lab)
+F DEBUG   :       #00 pc 00000000001fe8f4  base.apk (BuildId: 7632f6efb0ea3690db749dda508e530c)
+F DEBUG   :       #01 pc 0000000000315f80  base.apk (BuildId: 7632f6efb0ea3690db749dda508e530c)
+F DEBUG   :       #02 pc 0000000000010818  [anon:FfiCallbackMetadata::TrampolinePage]

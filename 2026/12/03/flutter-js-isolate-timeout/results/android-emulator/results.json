@@ -1,0 +1,132 @@
+{
+  "basic:flutter_js": {
+    "backend": "QuickJS (flutter_js bridge)",
+    "1+2": "3",
+    "sync_host_return": "answer:x",
+    "handler_state_n": 2,
+    "promise_state_p": 5,
+    "async_state_a": 1,
+    "timer_100ms_count_in_1050ms": 8,
+    "js_timezone_offset_min": "-540",
+    "dart_timezone_offset_min": -540,
+    "js_local_hours_of_noon": "12",
+    "syntax_error": "!SyntaxError: variable name expected\n    at <eval>:1\n",
+    "throw": "!Error: boom\n    at <eval> (<eval>)\n",
+    "fib27_ms": {
+      "n": 5,
+      "min": 17.059,
+      "median": 18.905,
+      "p95": 24.415,
+      "max": 24.415,
+      "mean": 20.132
+    },
+    "spawn_to_ready_ms": {
+      "n": 20,
+      "min": 0.793,
+      "median": 1.077,
+      "p95": 8.834,
+      "max": 9.052,
+      "mean": 2.262
+    },
+    "engine_create_in_worker_ms": {
+      "n": 20,
+      "min": 0.412,
+      "median": 0.473,
+      "p95": 0.828,
+      "max": 7.846,
+      "mean": 0.891
+    },
+    "spawn_to_first_result_ms": {
+      "n": 20,
+      "min": 1.066,
+      "median": 1.668,
+      "p95": 9.542,
+      "max": 10.158,
+      "mean": 3.153
+    },
+    "create_on_ui_isolate_ms": {
+      "n": 20,
+      "min": 0.591,
+      "median": 0.664,
+      "p95": 2.164,
+      "max": 2.181,
+      "mean": 0.89
+    },
+    "two_engines_one_isolate": {
+      "a_asks": "A",
+      "b_asks": "B"
+    }
+  },
+  "quickjs_bridge": {
+    "backend": "QuickJS (flutter_js bridge)",
+    "hung": true,
+    "timeout_250ms": {
+      "stopped_after_ms_seen_by_app": {
+        "n": 0
+      },
+      "reply_of_stopped_script": [],
+      "next_eval_same_context_ms": {
+        "n": 0
+      },
+      "next_eval_result (expects 42)": []
+    }
+  },
+  "basic:qjs": {
+    "backend": "QuickJS-ng (qjs)",
+    "1+2": "3",
+    "sync_host_return": "answer:x",
+    "handler_state_n": 2,
+    "promise_state_p": 5,
+    "async_state_a": 1,
+    "timer_100ms_count_in_1050ms": 8,
+    "js_timezone_offset_min": "-540",
+    "dart_timezone_offset_min": -540,
+    "js_local_hours_of_noon": "12",
+    "syntax_error": "!ERROR: JSException: variable name expected\n    at script.js:1:5\n",
+    "throw": "!ERROR: JSException: boom\n    at <eval> (script.js:1:11)\n",
+    "fib27_ms": {
+      "n": 5,
+      "min": 23.804,
+      "median": 27.68,
+      "p95": 33.083,
+      "max": 33.083,
+      "mean": 28.232
+    },
+    "spawn_to_ready_ms": {
+      "n": 20,
+      "min": 0.551,
+      "median": 0.954,
+      "p95": 5.905,
+      "max": 9.911,
+      "mean": 1.722
+    },
+    "engine_create_in_worker_ms": {
+      "n": 20,
+      "min": 0.144,
+      "median": 0.167,
+      "p95": 0.601,
+      "max": 0.621,
+      "mean": 0.225
+    },
+    "spawn_to_first_result_ms": {
+      "n": 20,
+      "min": 0.848,
+      "median": 1.552,
+      "p95": 8.248,
+      "max": 10.629,
+      "mean": 2.734
+    },
+    "create_on_ui_isolate_ms": {
+      "n": 20,
+      "min": 0.112,
+      "median": 0.125,
+      "p95": 0.246,
+      "max": 6.675,
+      "mean": 0.46
+    },
+    "two_engines_one_isolate": {
+      "a_asks": "A",
+      "b_asks": "B"
+    }
+  }
+}

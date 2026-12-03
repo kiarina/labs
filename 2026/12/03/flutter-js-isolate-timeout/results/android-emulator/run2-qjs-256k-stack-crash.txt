@@ -1,0 +1,9 @@
+I flutter : [lab] done basic:flutter_js in 1312 ms
+I flutter : [lab] done quickjs_bridge in 10014 ms
+I flutter : [lab] done basic:qjs in 1298 ms
+I flutter : [lab] done limit:qjs in 14718 ms
+I flutter : [lab] variants qjs catch: {stopped_after_ms: 250.542, reply: !ERROR: JSException: interrupted at <eval> (script.js:1:1), next_eval: alive, next_eval_ms: 0.376}
+I flutter : [lab] variants qjs finally: {stopped_after_ms: 250.546, reply: !ERROR: JSException: interrupted at <eval> (script.js:1:1), next_eval: alive, next_eval_ms: 0.46, finally_ran: null}
+I flutter : [lab] variants qjs handler_from_event: {stopped_after_ms: 250.664, reply: !ERROR: JSException: interrupted at <anonymous> (script.js:1:1) at <anonymous> (s…, next_eval: alive, next_eval_ms: 0.302}
+I flutter : [lab] variants qjs host_calls_in_loop: {stopped_after_ms: 255.174, reply: !ERROR: JSException: interrupted at ask (script.js:11:60) at <eval> (script.js:1:…, next_eval: alive, next_eval_ms: 1.391}
+F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x7416038d98 in tid 5254 (DartWorker), pid 5201 (.js_isolate_lab)
