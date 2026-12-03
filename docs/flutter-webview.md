@@ -30,6 +30,10 @@ WebView はプラットフォームのビューで、ネイティブのビュー
 WebKit の「利用者の操作なしの再生を止める」設定（`WebKitWebViewControllerCreationParams.mediaTypesRequiringUserAction`）を空にしても、この失敗は直らない。
 ページが操作なしで鳴らすなら、その設定も空にしておく。
 
+**ポートを OS 任せにすると、ページがブラウザの保存に入れたものは残らない。** `localStorage`・IndexedDB・cookie は origin（`http://127.0.0.1:<port>`）ごとで、
+サーバーを立て直すたびにポートが変わるので、前の回の分を読めなくなる（この形をアプリに組み込み、サーバーをページが出ているあいだだけ動かしたところ、
+画面を移って戻るだけでページのメモが消えた）。続くデータはアプリの側に持ち、ページへは都度渡す。ポートを固定して残す形は確かめていない。
+
 ## 撮影
 
 `webview_flutter_wkwebview` は撮る口を持たないが、ページの裏の WKWebView を取り出す公開の口がある。
