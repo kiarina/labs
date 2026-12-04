@@ -1,0 +1,30 @@
+{
+  "name": "widget",
+  "description": "Virtual rendering probe",
+  "design": null,
+  "background": "#142235",
+  "state": {
+    "revision": 2
+  },
+  "elements": [
+    {
+      "id": "marker",
+      "type": "shape",
+      "x": "12%",
+      "y": "16%",
+      "w": "70%",
+      "h": "55%",
+      "fill": "#22D798"
+    },
+    {
+      "id": "label",
+      "type": "text",
+      "x": "16%",
+      "y": "23%",
+      "w": "60%",
+      "h": 62,
+      "text": "Widget · revision {{revision}}",
+      "size": 28
+    }
+  ]
+}

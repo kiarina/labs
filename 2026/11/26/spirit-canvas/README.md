@@ -1217,6 +1217,10 @@ TURN の中継だけのトンネルで（macOS）、「家族みんなが自分�
 
 利用者には最新の発言だけを見せて、履歴末尾に残したカードを作り手から編集する。閉じた履歴のカードを撮った画像と、同じときに OS から撮った利用者画面を比べた。[検証と追試方法](reports/2026-12-04-history-only-card.md)
 
+## Part 25: 利用者端末が0台のとき、Spirit ごとの仮想端末でキャンバスを作る
+
+Mac の未表示ビューで2D・Web・3Dをゼロから生成、編集、撮影し、後で別の端末に保存版を表示した。2体の同時制作と会話移動、ロック中の Mac、Windows の専用デスクトップ、GUI のない Linux、無窓の Android Emulator で成立する範囲を比較した。[結果・失敗条件と追試手順](reports/2026-12-04-virtual-canvas-devices.md)
+
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
 - spirit（モデル）込みで動かしたのは macOS と Windows。iOS（Simulator・iPad Air 4 の実機）と Android（Pixel 6）は、画面の側をモデルなしで確かめた（Part 7）。iPhone の実機は動かしていない。3D の世界（Part 11）は iPad の実機でも見ていない

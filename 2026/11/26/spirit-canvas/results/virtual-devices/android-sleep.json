@@ -1,0 +1,132 @@
+{
+  "guest-sleep-timed": {
+    "phases": [
+      {
+        "name": "before sleep",
+        "clock": "17:33:49",
+        "pids": "6713",
+        "power": [
+          "mWakefulness=Awake"
+        ]
+      },
+      {
+        "name": "sleep requested",
+        "clock": "17:33:50",
+        "pids": "6713",
+        "power": [
+          "mWakefulness=Asleep"
+        ]
+      },
+      {
+        "name": "DOM edited",
+        "clock": "17:33:50",
+        "pids": "6713",
+        "power": [
+          "mWakefulness=Asleep"
+        ]
+      },
+      {
+        "name": "sleep or capture failed",
+        "clock": "17:33:52",
+        "pids": "",
+        "power": [
+          "mWakefulness=Asleep"
+        ]
+      },
+      {
+        "name": "awake",
+        "clock": "17:33:54",
+        "pids": "",
+        "power": [
+          "mWakefulness=Awake"
+        ]
+      },
+      {
+        "name": "finished",
+        "clock": "17:33:54",
+        "pids": "",
+        "power": [
+          "mWakefulness=Awake"
+        ]
+      }
+    ],
+    "before": {
+      "size": [
+        412,
+        739
+      ],
+      "green2d": 2500,
+      "bluePage": 0,
+      "pinkPage": 8800,
+      "red3d": 3844
+    },
+    "editedDom": "rgb(0, 85, 225)",
+    "sleepError": "RemoteDisconnected('Remote end closed connection without response')",
+    "wakeError": "RemoteDisconnected('Remote end closed connection without response')"
+  },
+  "guest-sleep-web": {
+    "phases": [
+      {
+        "name": "before sleep",
+        "clock": "17:34:19",
+        "pids": "3844",
+        "power": [
+          "mWakefulness=Awake"
+        ]
+      },
+      {
+        "name": "sleep requested",
+        "clock": "17:34:21",
+        "pids": "3844",
+        "power": [
+          "mWakefulness=Asleep"
+        ]
+      },
+      {
+        "name": "DOM edited",
+        "clock": "17:34:22",
+        "pids": "3844",
+        "power": [
+          "mWakefulness=Asleep"
+        ]
+      },
+      {
+        "name": "sleep or capture failed",
+        "clock": "17:34:27",
+        "pids": "",
+        "power": [
+          "mWakefulness=Asleep"
+        ]
+      },
+      {
+        "name": "awake",
+        "clock": "17:34:29",
+        "pids": "6234",
+        "power": [
+          "mWakefulness=Awake"
+        ]
+      },
+      {
+        "name": "finished",
+        "clock": "17:34:29",
+        "pids": "6234",
+        "power": [
+          "mWakefulness=Awake"
+        ]
+      }
+    ],
+    "before": {
+      "size": [
+        412,
+        739
+      ],
+      "green2d": 0,
+      "bluePage": 0,
+      "pinkPage": 8800,
+      "red3d": 0
+    },
+    "editedDom": "rgb(0, 85, 225)",
+    "sleepError": "RemoteDisconnected('Remote end closed connection without response')",
+    "wakeError": "RemoteDisconnected('Remote end closed connection without response')"
+  }
+}
