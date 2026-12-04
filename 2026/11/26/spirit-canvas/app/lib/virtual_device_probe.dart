@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart';
 
 import 'canvas/behaviors.dart';
 import 'canvas/canvas_model.dart';
@@ -30,8 +31,12 @@ Future<void> main() async {
   );
   WidgetsBinding.instance.addPersistentFrameCallback((_) => device.frames++);
   if (Platform.environment['VIRTUAL_PUMP'] == 'warm') device.setWarm(true);
-  await for (final request in listener) {
-    await device.handle(request);
+  try {
+    await for (final request in listener) {
+      await device.handle(request);
+    }
+  } finally {
+    await device.closePeer();
   }
 }
 
@@ -228,6 +233,119 @@ class _Device {
     };
   }
 
+  Future<String> screenshot() async {
+    // A pointer handler can finish before Flutter paints its dirty text.
+    // Without this fence a PNG may still display the preceding count.
+    await WidgetsBinding.instance.endOfFrame.timeout(
+      const Duration(seconds: 2),
+    );
+    final current = await captureCanvasWithWeb(
+      shot,
+      canvas,
+      pixelRatio: 1,
+    ).timeout(const Duration(seconds: 8));
+    if (current.png == null || current.missing.isNotEmpty) {
+      throw StateError('capture unavailable: ${current.missing}');
+    }
+    return current.png!;
+  }
+
+  RTCPeerConnection? peer;
+
+  Future<void> closePeer() async {
+    final old = peer;
+    peer = null;
+    if (old != null) await old.dispose();
+  }
+
+  Future<Map<String, dynamic>> answer(Map<String, dynamic> offer) async {
+    if (offer['type'] != 'offer' || offer['sdp'] is! String) {
+      throw ArgumentError('expected a session description offer');
+    }
+    await closePeer();
+    final pc = await createPeerConnection({'iceServers': []});
+    peer = pc;
+    final gathered = Completer<void>();
+    pc.onIceGatheringState = (state) {
+      if (state == RTCIceGatheringState.RTCIceGatheringStateComplete &&
+          !gathered.isCompleted) {
+        gathered.complete();
+      }
+    };
+    void drop() {
+      if (peer == pc) unawaited(closePeer());
+    }
+
+    pc.onConnectionState = (state) {
+      if (state == RTCPeerConnectionState.RTCPeerConnectionStateFailed ||
+          state == RTCPeerConnectionState.RTCPeerConnectionStateClosed) {
+        drop();
+      }
+    };
+    pc.onDataChannel = (ch) {
+      if (ch.label != 'canvas') {
+        unawaited(ch.close());
+        return;
+      }
+      ch.onDataChannelState = (state) {
+        if (state == RTCDataChannelState.RTCDataChannelClosed) drop();
+      };
+      // An ordered channel preserves arrival order. Await each operation so
+      // an edit cannot overtake a capture already in progress.
+      ch.messageStream
+          .asyncMap((message) async {
+            if (peer != pc) return;
+            int? id;
+            final response = <String, dynamic>{};
+            try {
+              if (message.isBinary) throw FormatException('expected JSON text');
+              final rpc = jsonDecode(message.text) as Map<String, dynamic>;
+              id = rpc['id'] as int;
+              switch (rpc['op']) {
+                case 'edit':
+                  apply(
+                    _fixture(rpc['kind'] as String, rpc['revision'] as int),
+                  );
+                case 'shot':
+                  response['png'] = await screenshot();
+                case 'state':
+                  response['state'] = await inspect();
+                default:
+                  throw ArgumentError('unknown canvas operation');
+              }
+              response['ok'] = true;
+            } catch (e) {
+              response.addAll({'ok': false, 'error': e.toString()});
+            }
+            if (peer == pc) {
+              await ch.send(
+                RTCDataChannelMessage(jsonEncode({'id': id, ...response})),
+              );
+            }
+          })
+          .listen(
+            (_) {},
+            onError: (Object error) {
+              stderr.writeln('canvas DataChannel: $error');
+              drop();
+            },
+          );
+    };
+    try {
+      await pc.setRemoteDescription(
+        RTCSessionDescription(offer['sdp'] as String, 'offer'),
+      );
+      await pc.setLocalDescription(await pc.createAnswer());
+      await gathered.future.timeout(const Duration(seconds: 10));
+      final local = await pc.getLocalDescription();
+      if (local?.sdp == null) throw StateError('missing gathered answer');
+      return {'type': local!.type, 'sdp': local.sdp};
+    } catch (_) {
+      if (peer == pc) await closePeer();
+      rethrow;
+    }
+  }
+
   Future<void> handle(HttpRequest request) async {
     try {
       final res = request.response;
@@ -237,26 +355,17 @@ class _Device {
       } else if (request.method == 'GET' && request.uri.path == '/scene') {
         res.write(jsonEncode(scene));
       } else if (request.method == 'GET' && request.uri.path == '/shot') {
-        // A pointer handler can finish before Flutter paints its dirty text.
-        // Without this fence a PNG may still display the preceding count.
-        await WidgetsBinding.instance.endOfFrame.timeout(
-          const Duration(seconds: 2),
-        );
-        final current = await captureCanvasWithWeb(
-          shot,
-          canvas,
-          pixelRatio: 1,
-        ).timeout(const Duration(seconds: 8));
-        if (current.png == null || current.missing.isNotEmpty) {
-          throw StateError('capture unavailable: ${current.missing}');
-        }
+        final png = await screenshot();
         res.headers.contentType = ContentType('image', 'png');
-        res.add(base64Decode(current.png!));
+        res.add(base64Decode(png));
       } else if (request.method == 'POST') {
         final data = jsonDecode(
           await utf8.decoder.bind(request).join(),
         ) as Map<String, dynamic>;
         switch (request.uri.path) {
+          case '/rtc-offer':
+            res.write(jsonEncode(await answer(data)));
+            return;
           case '/edit':
             apply(_fixture(data['kind'] as String, data['revision'] as int));
           case '/scene':

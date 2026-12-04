@@ -1221,6 +1221,10 @@ TURN の中継だけのトンネルで（macOS）、「家族みんなが自分�
 
 Mac の未表示ビューで2D・Web・3Dをゼロから生成、編集、撮影し、後で別の端末に保存版を表示した。2体の同時制作と会話移動、ロック中の Mac、Windows の専用デスクトップ、GUI のない Linux、無窓の Android Emulator で成立する範囲を比較した。[結果・失敗条件と追試手順](reports/2026-12-04-virtual-canvas-devices.md)
 
+## Part 26: 仮想端末の初回起動と WebRTC 接続後の応答時間
+
+システムノード役・Spirit 役・仮想端末役を分け、未起動の端末を用意する要求から編集後の PNG が届くまでと、接続を使い回したときを同じ操作で比較する。[測定条件・結果・再現手順](reports/2026-12-04-virtual-device-latency.md)
+
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
 - spirit（モデル）込みで動かしたのは macOS と Windows。iOS（Simulator・iPad Air 4 の実機）と Android（Pixel 6）は、画面の側をモデルなしで確かめた（Part 7）。iPhone の実機は動かしていない。3D の世界（Part 11）は iPad の実機でも見ていない
