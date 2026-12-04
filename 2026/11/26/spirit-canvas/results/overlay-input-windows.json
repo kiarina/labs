@@ -1,0 +1,10 @@
+{
+  "system": "Windows 11 build 26320.10022, Core i9-12900K, RTX 3080 Ti",
+  "lab": "2026-11-26 existing Windows debug executable; Flutter 3.47.2; webview_all_windows 1.5.2 / WebView2",
+  "method": "Real Win32 mouse and keyboard events delivered only while the lab window was foreground. Client-area captures. Button and WebView positive controls before and after. No model.",
+  "controls": {"initial":[0,0,0], "visible_after_clicks_and_abc":[1,1,3], "restored_after_clicks_and_ghi":[2,2,9]},
+  "counts_in_order": ["Flutter game button presses","Web game pointerdown events","Web game keydown events"],
+  "user_chat_button": {"preexisting_WebView_focus":true,"mode_after_click":"chat","next_typed":"def","game_field_before":"abc","game_field_after":"abcdef","counts_after":[1,1,6],"counts_after_clicking_both_game_positions":[1,1,6],"after_clicking_chat_input_and_typing_xyz":{"chat_input":"xyz","game_field":"abcdef","counts":[1,1,6]}},
+  "control_API_switch": {"next_typed":"jkl","game_field_before":"abcdefghi","game_field_after":"abcdefghijkl","counts_after":[2,2,12],"counts_after_clicking_both_game_positions":[2,2,12],"counts_after_selecting_chat_input_and_typing_opq":[2,2,12],"chat_input":"xyzopq"},
+  "focus_transfer": {"setup":"Focus game input, click real Chat button; via Dart VM invoke requestFocus on the only mounted Flutter EditableText widget's focusNode","focus_before":false,"focus_after":true,"actual_keys":"mno","chat_input_after":"xyzopqmno","game_keydown_before":16,"game_keydown_after":16,"game_field_before":"abcdefghijklrstv","game_field_after":"abcdefghijklrstv","after_return_and_typing_z":"abcdefghijklrstvz"}
+}

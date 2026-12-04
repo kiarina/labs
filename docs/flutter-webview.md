@@ -69,6 +69,7 @@ Android は `AndroidWebViewController.webViewIdentifier` を、アプリの Kotl
 - **重ねた要素の下のページへクリックを通すことは、OS で揃わない。** `IgnorePointer` で包むと、Android では実際のタップがページに届いたが、macOS では届かなかった
   （Flutter が WebView の上に描いた部分のクリックは Flutter に来て、Flutter は WebView へ渡さない）。spirit-canvas では、重ねた要素の枠全体でクリックを受け止め（`AbsorbPointer`）、
   「隠れているものは押せない」にどの OS も揃えた。枠の透明なところも塞ぐので、枠は小さくする
+- 全面に履歴を重ねて操作するときは、前面の入力欄へフォーカスを渡す。背後のゲームは Tab の移動先からも外す。実際のタップを遮っても、背後の WebView・Flutter 入力欄にキーが届く場合がある。[4環境での入力検証](../2026/11/26/spirit-canvas/reports/2026-12-04-chat-overlay-input.md)
 - `RepaintBoundary.toImage` の撮影は、その層を別に撮り、WebView の絵の上に重ねる
 - 同じ id・同じ HTML の WebView を消してすぐ置き直すと、ウィジェットが使い回されて前のページの状態が残った。置き直した（新しい要素の）ときは読み込み直す
 
