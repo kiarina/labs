@@ -17,6 +17,7 @@ WebView はプラットフォームのビューで、ネイティブのビュー
 - macOS の WebView は透明な背景に対応していない（`setBackgroundColor` が `UnimplementedError: opaque`）。ページが自分の背景を塗る
 - `RepaintBoundary.toImage` の撮影に WebView は写らない。各 WebView に自分を撮らせて重ねる（下の「撮影」）。撮れない OS では、ページの本文や状態を JS で取って渡す
 - 窓をしまうと Flutter はフレームを描かない。`WidgetsBinding.instance.endOfFrame` を待つ処理は返らなくなるので、時間の上限を付ける。しまったまま足した WebView は、窓を戻すまで作られない
+- macOS は、前面に無い・見えていないアプリの描画とタイマーを App Nap で間引く。窓を前面に出さずに起こしたアプリは約 30 秒後から 5 fps 前後に落ち、戻らなかった。窓が前に無いまま fps を測る・動きを撮るときは、アプリを引数 `-NSAppSleepDisabled YES` を付けて起こす（[spirit-canvas](../2026/11/26/spirit-canvas/README.md) の Part 12、2026-12-04。`defaults write <bundle id> NSAppSleepDisabled -bool YES` でも同じはずだが、確かめたのは引数だけ）
 - 決まった大きさの画面を縮めて見せるとき、ページの CSS の `@media` は縮めた WebView の実際の幅で効く（`zoom` ではページから見える幅は変わらない）
 
 ## 素材の渡し方: ループバックの HTTP サーバー
@@ -80,7 +81,7 @@ Android は `AndroidWebViewController.webViewIdentifier` を、アプリの Kotl
 - **macOS の WKWebView でも `navigator.gpu` が使え、ワーカーの中の WebGPU で `shader-f16` も取れた**（M1 Max）。ONNX Runtime Web 1.27.0 の WebGPU で約 650 MB のモデルが動いた。
   ページはループバックの `http://127.0.0.1` から配れば secure context になる。COOP・COEP は付けなくても動いた（ORT は 1 スレッドになる）
 - モデルのファイルはページの Cache Storage に残り、次の起動ではダウンロードしない
-- **窓が他の窓の後ろに隠れていると、ページの推論も遅くなる**（読み込み 76〜119 秒が 231 秒、生成が 2〜5 倍）。Flutter のフレームも進まなくなる。見せたまま使う前提にする
+- **窓が他の窓の後ろに隠れていると、ページの推論も遅くなる**（読み込み 76〜119 秒が 231 秒、生成が 2〜5 倍）。Flutter のフレームも進まなくなる。見せたまま使う前提にする。上の App Nap と同じ原因か（`-NSAppSleepDisabled YES` で推論の遅れも消えるか）は確かめていない
 - **Windows の WebView2（`webview_all_windows`、WebView2 Runtime 159）でも WebGPU と `shader-f16` が取れた**（RTX 3080 Ti。2026-12-02、同じ lab）。モデルは `%LOCALAPPDATA%\webview_all_windows\<アプリ名>\EBWebView` の Cache Storage に残る
 - 推論だけのページでも WebView はウィジェットの木に置く（高さ 90 の小さな枠で動いた。枠の大きさによる差は比べていない）
 
