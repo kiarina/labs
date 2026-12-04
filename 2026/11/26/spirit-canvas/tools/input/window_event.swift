@@ -19,6 +19,8 @@ guard let window = windows.first(where: {
 
 let source = CGEventSource(stateID: .hidSystemState)
 switch args[1] {
+case "size":
+    print(Double(bounds.width), Double(bounds.height))
 case "window":
     print(window[kCGWindowNumber as String]!)
 case "click":
