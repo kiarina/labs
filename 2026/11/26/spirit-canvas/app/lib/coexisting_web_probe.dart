@@ -29,6 +29,9 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
   final base = CanvasController(), card = CanvasController();
   final baseKey = GlobalKey(), cardKey = GlobalKey(), cardView = GlobalKey();
   final withWeb = Platform.environment['COEXIST_WEB_CARD'] == '1';
+  // When set, test an intact card behind an opaque, moving canvas.
+  final hiddenFront = Platform.environment['COEXIST_HIDDEN_FRONT'];
+  bool covered = false;
   final output = Directory(Platform.environment['COEXIST_WEB_OUTPUT']!);
   final timings = <FrameTiming>[];
   final report = <String, Object?>{};
@@ -40,7 +43,45 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    base.put([_page('background-web', 'background', '#1565c0'), _label()]);
+    if (hiddenFront == null) {
+      base.put([_page('background-web', 'background', '#1565c0'), _label()]);
+    } else {
+      base.background = '#1565c0';
+      base.put([
+        if (hiddenFront == 'web')
+          {
+            ..._page('background-web', 'background', '#1565c0'),
+            'x': 0,
+            'y': 0,
+            'w': 2000,
+            'h': 2000,
+          },
+        if (hiddenFront == 'flutter')
+          {
+            'id': 'puck',
+            'type': 'text',
+            'text': '●',
+            'color': '#ffffff',
+            'x': 24,
+            'y': 150,
+            'w': 52,
+            'h': 48,
+          },
+        _label(),
+      ]);
+      if (hiddenFront == 'flutter') {
+        base.animate(
+          'puck',
+          keyframes: [
+            {'x': 24},
+            {'x': 390},
+          ],
+          durationMs: 1250,
+          alternate: true,
+          repeat: -1,
+        );
+      }
+    }
     card.put([if (withWeb) _page('card-web', 'history', '#7b1fa2'), _label()]);
     SchedulerBinding.instance.addTimingsCallback(_timings);
     // Keep the same small backdrop moving throughout both separate runs.
@@ -207,10 +248,65 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
     };
   }
 
+  Future<void> _hiddenRun() async {
+    if (!withWeb || !{'flutter', 'web'}.contains(hiddenFront)) {
+      throw StateError(
+        'set COEXIST_WEB_CARD=1 and COEXIST_HIDDEN_FRONT=flutter or web',
+      );
+    }
+    if (hiddenFront == 'web') await _state('background-web');
+    setState(() => showCard = true);
+    final first = await _state('card-web');
+    final nativeId = web.pages['card-web']!.nativeId;
+    final initialView = cardView.currentState;
+    await _bump('card-web', 1);
+    report['foreground'] = hiddenFront;
+    for (final mode in ['visible', 'closed', 'reopened']) {
+      setState(() => covered = mode == 'closed');
+      await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      if (covered) {
+        final result = await web.eval(
+          'card-web',
+          "document.body.style.backgroundColor='#00ec36';bump(1)",
+        );
+        if (result != '2') {
+          throw StateError('editing covered WKWebView: $result');
+        }
+        // Give WebKit a paint opportunity before requesting a new snapshot.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+      await _capture('$mode-card', cardKey, card);
+      await _windowPicture(mode);
+      await _still('card-web', first);
+      final page = web.pages['card-web'];
+      final expected = mode == 'visible' ? 1 : 2;
+      if (page?.nativeId != nativeId ||
+          !identical(initialView, cardView.currentState) ||
+          (await _state('card-web'))['n'] != expected) {
+        throw StateError('$mode card identity or value changed');
+      }
+      report[mode] = {
+        ..._describe('card-web'),
+        'uiState': identityHashCode(cardView.currentState),
+        'frame': count,
+        'domColor': await web.eval(
+          'card-web',
+          'getComputedStyle(document.body).backgroundColor',
+        ),
+      };
+    }
+  }
+
   Future<void> _run() async {
     try {
       await output.create(recursive: true);
       report['card'] = withWeb ? 'web' : 'text';
+      if (hiddenFront != null) {
+        await _hiddenRun();
+        report['pass'] = true;
+        return;
+      }
       final first = await _state('background-web');
       final baseNative = web.pages['background-web']!.nativeId;
       await _bump('background-web', 10);
@@ -296,12 +392,14 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => Scaffold(
     body: LayoutBuilder(
       builder: (context, size) => Stack(
-        children: [
+        children: _layerOrder([
           Positioned.fill(
+            key: const ValueKey('background'),
             child: CanvasView(controller: base, boundaryKey: baseKey),
           ),
           if (showCard)
             Positioned(
+              key: const ValueKey('history'),
               right: 0,
               bottom: 0,
               width: expanded ? size.maxWidth * .64 : size.maxWidth * .45,
@@ -329,10 +427,13 @@ class _ProbeState extends State<_Probe> with SingleTickerProviderStateMixin {
                 ),
               ),
             ),
-        ],
+        ]),
       ),
     ),
   );
+
+  List<Widget> _layerOrder(List<Widget> layers) =>
+      covered ? layers.reversed.toList() : layers;
 
   @override
   void dispose() {

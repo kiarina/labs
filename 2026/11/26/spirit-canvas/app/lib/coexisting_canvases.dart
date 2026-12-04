@@ -59,6 +59,10 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
   Timer? clock;
   HttpServer? server;
 
+  // In this variant the compact caption is separate from the live history.
+  static const historyOnlyCard = bool.fromEnvironment('HISTORY_ONLY_CARD');
+  bool get captionOnly => historyOnlyCard && mode == 'messages';
+
   static const red = '#E64732';
   static const green = '#26BD70';
   bool live = true;
@@ -396,8 +400,51 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
     );
   }
 
+  Widget _composer() => Row(
+    children: [
+      Expanded(
+        child: TextField(
+          key: targets['composer'],
+          controller: composer,
+          onSubmitted: (s) => _post('user', s),
+          decoration: const InputDecoration(
+            hintText: 'メッセージを書く',
+            isDense: true,
+            contentPadding: EdgeInsets.all(10),
+          ),
+        ),
+      ),
+      IconButton(
+        key: targets['send'],
+        tooltip: '送信',
+        onPressed: () => _post('user', composer.text),
+        icon: const Icon(Icons.send, size: 18),
+      ),
+    ],
+  );
+
+  Widget _compactCaption() => Align(
+    alignment: Alignment.bottomRight,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 350),
+      child: Material(
+        color: const Color(0xFF172734),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text('Spirit　${latestSpiritMessage.text}'),
+            ),
+            _composer(),
+          ],
+        ),
+      ),
+    ),
+  );
+
   Widget _historyPanel() {
-    final expanded = mode == 'overlay';
+    final expanded = mode == 'overlay' || historyOnlyCard;
     final displayedMessages = expanded ? messages : [latestSpiritMessage];
     return LayoutBuilder(
       builder: (context, size) {
@@ -471,28 +518,7 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
                         ),
                       ),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            key: targets['composer'],
-                            controller: composer,
-                            onSubmitted: (s) => _post('user', s),
-                            decoration: const InputDecoration(
-                              hintText: 'メッセージを書く',
-                              isDense: true,
-                              contentPadding: EdgeInsets.all(10),
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          key: targets['send'],
-                          tooltip: '送信',
-                          onPressed: () => _post('user', composer.text),
-                          icon: const Icon(Icons.send, size: 18),
-                        ),
-                      ],
-                    ),
+                    if (!captionOnly) _composer(),
                   ],
                 ),
               ),
@@ -517,10 +543,17 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
         ),
       ),
     );
-    final chatWidget = ExcludeFocus(
+    final historyBehindBase = mode == 'base' || captionOnly;
+    final chatWidget = ExcludeSemantics(
       key: const ValueKey('chat layer'),
-      excluding: mode == 'base',
-      child: IgnorePointer(ignoring: mode == 'base', child: _historyPanel()),
+      excluding: historyBehindBase,
+      child: ExcludeFocus(
+        excluding: historyBehindBase,
+        child: IgnorePointer(
+          ignoring: historyBehindBase,
+          child: _historyPanel(),
+        ),
+      ),
     );
     return RepaintBoundary(
       key: uiShot,
@@ -561,8 +594,12 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,
-                  children: mode == 'base'
-                      ? [chatWidget, baseWidget]
+                  children: historyBehindBase
+                      ? [
+                          chatWidget,
+                          baseWidget,
+                          if (captionOnly) _compactCaption(),
+                        ]
                       : [baseWidget, chatWidget],
                 ),
               ),
@@ -612,6 +649,7 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
       'baseColor': baseColor,
       'roomVisits': roomVisits,
       'messages': messages.length,
+      'historyOnlyCard': historyOnlyCard,
       'visibleMessageCount': mode == 'overlay'
           ? messages.length
           : mode == 'messages'
@@ -654,8 +692,12 @@ class _CoexistingCanvasesState extends State<CoexistingCanvases> {
         });
       case 'editChat':
         if (!live) throw StateError('card has ended');
+        final color = a['color'] as String?;
+        if (color != null && parseColor(color) == null) {
+          throw ArgumentError.value(color);
+        }
         chatLabel = (a['label'] ?? 'もう一度数える') as String;
-        chat.update('count', {'label': chatLabel});
+        chat.update('count', {'label': chatLabel, 'color': ?color});
       case 'post':
         _post(a['role'] as String, a['text'] as String);
       case 'end':
