@@ -1201,6 +1201,10 @@ TURN の中継だけのトンネルで（macOS）、「家族みんなが自分�
 - 各 1 回なので、ばらつきは見ていない
 - 保存したファイルを Host に置き、Part 20 の押し出しで全端末を読み直させる形は、まだ作っていない
 
+## Part 22: チャット履歴を重ねたままキャンバスを編集・撮影する
+
+同じ会話でチャット履歴を全面に重ね、背後のゲームを生かしたまま、その Flutter 要素と WebView を道具で直す。macOS・Windows 実機、iOS Simulator・Android Emulator で、利用者には履歴だけが見え、キャンバスの撮影には最新の変更が写った。履歴を閉じても得点とページのタイマーは続いた。[条件・実測・追試手順](reports/2026-12-04-chat-overlay.md)
+
 ## 結論が成り立つ範囲と、まだ見ていないこと
 
 - spirit（モデル）込みで動かしたのは macOS と Windows。iOS（Simulator・iPad Air 4 の実機）と Android（Pixel 6）は、画面の側をモデルなしで確かめた（Part 7）。iPhone の実機は動かしていない。3D の世界（Part 11）は iPad の実機でも見ていない

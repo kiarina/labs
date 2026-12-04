@@ -1,0 +1,19 @@
+canvas_clear {'ok': True, 'text': 'ok: the canvas is 1266x580 (the screen)', 'images': 0}
+canvas_state {'ok': True, 'text': '{"state":{"score":37}}', 'images': 0}
+canvas_put {'ok': True, 'text': 'ok: put 2', 'images': 0}
+canvas_web_eval {'ok': True, 'text': '["f276bbca-12ff-48a0-ae4b-725b4d735450",2]', 'images': 0}
+captured before
+user screen: b'Captured\r\n'
+user screen: b'Captured\r\n'
+canvas_update {'ok': True, 'text': 'ok', 'images': 0}
+canvas_web_eval {'ok': True, 'text': '["f276bbca-12ff-48a0-ae4b-725b4d735450",32]', 'images': 0}
+canvas_put {'ok': True, 'text': 'ok: put 1', 'images': 0}
+canvas_view (1, ':506.2,"h":464.3}},{"id":"new","type":"text","x":5,"y":5,"w":160,"h":55,"text":"CREATED"}],"state":{"score":37},"timelines":{},"scripts":[],"waiting_notices":0,"web":{"page":{"state":null,"text":""}}}')
+captured covered
+user screen: b'Captured\r\n'
+covered {'state': {'score': 37}, 'timelines': {}, 'scripts': [], 'waiting_notices': 0}
+canvas_web_eval {'ok': True, 'text': '["f276bbca-12ff-48a0-ae4b-725b4d735450",50]', 'images': 0}
+captured returned
+user screen: b'Captured\r\n'
+canvas_web_eval {'ok': True, 'text': '["f276bbca-12ff-48a0-ae4b-725b4d735450",69]', 'images': 0}
+returned {'state': {'score': 37}, 'timelines': {}, 'scripts': [], 'waiting_notices': 0}
