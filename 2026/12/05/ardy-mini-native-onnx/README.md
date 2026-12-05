@@ -110,6 +110,14 @@ tools/windows/run.ps1    Windows のデスクトップのセッションで buil
 3. VRM への写し（`vrm-retarget.ts`）を Dart に写し、flutter_vrm の体を動かす
 4. 何体も同時に作るときの上限を、CPU と DirectML で測る
 
+## その後（2026-12-06 追記）
+
+- 「次の一手」の 2 は、自前のパッケージとして出した: [onnxruntime_ffi](https://pub.dev/packages/onnxruntime_ffi)（Flutter なしの Dart から ONNX Runtime。CPU と DirectML を選べ、本体は build hook で取る）と [ardy_mini](https://pub.dev/packages/ardy_mini)（この lab の写しと、VRM への写し）。どちらも MacBook Pro・Mac Studio・Windows で確かめた
+- 3 の VRM への写しは ardy_mini に入れた（元の `vrm-retarget.ts` との差は 1e-16 ほど）。4 の何体までは、Mac Studio M4 Max の CPU で 16 体まで止まらなかった（ardy_mini の README）
+- **Windows の CPU の 0.7〜1.0 秒は、スレッドの数で 2.4 倍速くなった。** Core i9-12900K（P コア 8・E コア 8）で、ONNX Runtime の既定のスレッドの数では 1 窓 0.94〜1.06 秒、P コアの数の 8 に絞ると 0.39〜0.43 秒（Python の onnxruntime 1.32.0、同じ機・デスクトップのセッション）。ardy_mini は P コアと E コアが混ざる CPU でスレッドを P コアの数にする
+- **G-GEAR の DirectML が後で 0.38 秒に落ちたのは、同じ機のほかのアプリが GPU のメモリを 12 GB のうち約 10.6 GB 使っていたため**で、止めると 0.042〜0.050 秒に戻った。この lab の 0.05 秒は、GPU が空いていたときの値
+- 走る・踊るの動きは、モデル自身が 2.5〜3.5 秒ごとに止まって立つ（つなぎ目・頼む長さ・言い方・`cfg` では変わらない）。続けたいときは、作った中から手足が止まらない 1 回りを切り出して繰り返す形にした（Spirits Garden の組み込み）
+
 ## Run
 
 ```sh

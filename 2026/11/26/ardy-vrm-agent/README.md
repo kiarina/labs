@@ -6,6 +6,8 @@ Flutter（macOS）のアプリで、LLM エージェント（Codex の thread）
 
 ![エージェントとの 5 ターン（手を振る・喜ぶ・歩く・座る・踊る）の直後の様子](results/run4-turns.jpg)
 
+続き: [ardy-mini-native-onnx](../../../12/05/ardy-mini-native-onnx/README.md)（ブラウザの外のネイティブの ONNX Runtime と Dart で動かした。2 秒分を Mac の CPU で 0.12〜0.41 秒、読み込み 1 秒前後）
+
 関連: [spirit-canvas](../spirit-canvas/README.md)（同じ Codex の thread の作りと、Flutter の WebView の扱い。`../../../../docs/flutter-webview.md`）
 
 ## Purpose
