@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Time the three graphs with Python ONNX Runtime: mise run bench-py <cpu|coreml|coreml-gpu|dml> [repeats]"
+set -euo pipefail
+uv run --quiet py/bench.py work/model/fp32 "${1:-cpu}" "${2:-3}"

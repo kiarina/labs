@@ -1,0 +1,93 @@
+{
+ "available": [
+  "CoreMLExecutionProvider",
+  "AzureExecutionProvider",
+  "CPUExecutionProvider"
+ ],
+ "provider": "coreml-gpu",
+ "ort": "1.32.0",
+ "load_decoder_ms": 11090.1,
+ "load_text_encoder_ms": 937.3,
+ "load_denoiser_ms": 97514.9,
+ "used": {
+  "decoder": "CoreMLExecutionProvider",
+  "text_encoder": "CoreMLExecutionProvider",
+  "denoiser": "CoreMLExecutionProvider"
+ },
+ "first": {
+  "text_ms": 273.3,
+  "denoise_ms": 173.6,
+  "decode_ms": 36.7,
+  "window_ms": 210.3,
+  "step_ms": [
+   90.7,
+   11.1,
+   9.5,
+   7.9,
+   8.4,
+   7.8,
+   8.0,
+   10.2,
+   10.2,
+   9.8
+  ]
+ },
+ "repeats": [
+  {
+   "text_ms": 4.6,
+   "denoise_ms": 99.7,
+   "decode_ms": 3.9,
+   "window_ms": 103.6,
+   "step_ms": [
+    10.5,
+    10.1,
+    9.7,
+    9.8,
+    10.1,
+    9.4,
+    10.2,
+    9.7,
+    10.2,
+    9.8
+   ]
+  },
+  {
+   "text_ms": 3.9,
+   "denoise_ms": 99.1,
+   "decode_ms": 4.0,
+   "window_ms": 103.1,
+   "step_ms": [
+    10.9,
+    9.7,
+    10.2,
+    9.5,
+    9.7,
+    9.9,
+    9.6,
+    9.7,
+    9.7,
+    10.2
+   ]
+  },
+  {
+   "text_ms": 3.7,
+   "denoise_ms": 100.5,
+   "decode_ms": 4.2,
+   "window_ms": 104.7,
+   "step_ms": [
+    10.8,
+    10.0,
+    9.9,
+    10.3,
+    9.8,
+    9.6,
+    10.1,
+    9.8,
+    10.3,
+    9.8
+   ]
+  }
+ ],
+ "window_ms_median": 103.6,
+ "text_ms_median": 3.9
+}

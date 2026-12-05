@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the Dart port (fonnx, CPU) against work/golden and write work/check.json"
+set -euo pipefail
+cd dart
+dart run bin/golden_check.dart ../work/model/fp32 ../work/golden ../work/check.json

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run ARDY Mini's unmodified TypeScript engine on ONNX Runtime for Node (CPU) and write reference outputs to work/golden"
+set -euo pipefail
+npm ci --prefix reference --no-audit --no-fund
+npx --prefix reference tsx reference/src/golden.ts work/model/fp32 work/golden

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Analyze and unit-test the Dart port (no model needed). The model checks: mise run model && mise run reference && mise run check"
+set -euo pipefail
+cd dart
+dart pub get
+dart analyze --fatal-warnings
+dart test

@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Download ARDY Mini's fp32 graphs (and the fp16 manifest) at the pinned commit into work/model, check SHA-256, decompress"
+set -euo pipefail
+base=https://huggingface.co/intsuc/Llama-3-ARDY-Mini-Core40-Browser/resolve/1c21362effeecec0454bfc0d818661525ae6b387
+mkdir -p work/model && cd work/model
+files="SHA256SUMS README.md MODEL_TERMS.md NOTICE config.json fp32/model.json.gz fp32/decoder.onnx.gz fp32/denoiser.onnx.gz fp32/text_encoder.onnx.gz fp32/tokenizer/tokenizer.json.gz fp32/tokenizer/tokenizer_config.json.gz"
+for f in $files; do
+  mkdir -p "$(dirname "$f")"
+  [ -f "$f" ] || curl -sfL -o "$f" "$base/$f"
+done
+grep -E ' (fp32/|README.md|MODEL_TERMS.md|NOTICE|config.json)' SHA256SUMS | shasum -a 256 -c
+for f in fp32/*.gz fp32/tokenizer/*.gz; do gzip -dkf "$f"; done

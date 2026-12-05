@@ -1,0 +1,221 @@
+{
+ "load_ms": {
+  "decoder": 410.354,
+  "text_encoder": 40.28,
+  "denoiser": 194.193
+ },
+ "tokenizer": [
+  {
+   "prompt": "A person waves with the right hand.",
+   "match": true
+  },
+  {
+   "prompt": "A person jumps up and down with both arms raised.",
+   "match": true
+  },
+  {
+   "prompt": "  Someone walks   forward slowly, then turns LEFT!  ",
+   "match": true
+  },
+  {
+   "prompt": "A person's dance: spin, clap & bow (twice).",
+   "match": true
+  },
+  {
+   "prompt": "Café naïve résumé — über cool",
+   "match": true
+  },
+  {
+   "prompt": "A person does a cartwheel 3 times; 2nd one is sloppy.",
+   "match": true
+  },
+  {
+   "prompt": "人が手を振る",
+   "match": true
+  },
+  {
+   "prompt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "match": true
+  }
+ ],
+ "outputs": {
+  "chunk0.motion": {
+   "count": 13200,
+   "bit_exact": 13200,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 4.108450412750244
+  },
+  "chunk0.joints": {
+   "count": 3240,
+   "bit_exact": 3240,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.687097191810608
+  },
+  "chunk0.local_rotations": {
+   "count": 9720,
+   "bit_exact": 9720,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.0000001192092896
+  },
+  "chunk0.global_rotations": {
+   "count": 9720,
+   "bit_exact": 9720,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 0.9999871253967285
+  },
+  "chunk0.root_positions": {
+   "count": 120,
+   "bit_exact": 120,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 0.9574577212333679
+  },
+  "chunk0.foot_contacts": {
+   "count": 160,
+   "differing": 0
+  },
+  "chunk0.global_root_heading": {
+   "count": 80,
+   "bit_exact": 80,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.0001285076141357
+  },
+  "chunk0.hybrid": {
+   "count": 1480,
+   "bit_exact": 1480,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 2.7793686389923096
+  },
+  "chunk0.timings_ms": {
+   "text": 5.563,
+   "denoising": 113.078,
+   "decoding": 3.222,
+   "total": 124.713
+  },
+  "chunk1.motion": {
+   "count": 13200,
+   "bit_exact": 13200,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 3.491668939590454
+  },
+  "chunk1.joints": {
+   "count": 3240,
+   "bit_exact": 3240,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.6768382787704468
+  },
+  "chunk1.local_rotations": {
+   "count": 9720,
+   "bit_exact": 9720,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.000000238418579
+  },
+  "chunk1.global_rotations": {
+   "count": 9720,
+   "bit_exact": 9720,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 0.9999927282333374
+  },
+  "chunk1.root_positions": {
+   "count": 120,
+   "bit_exact": 120,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 0.9570242166519165
+  },
+  "chunk1.foot_contacts": {
+   "count": 160,
+   "differing": 0
+  },
+  "chunk1.global_root_heading": {
+   "count": 80,
+   "bit_exact": 80,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.0000663995742798
+  },
+  "chunk1.hybrid": {
+   "count": 1480,
+   "bit_exact": 1480,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 2.607565402984619
+  },
+  "chunk1.timings_ms": {
+   "text": 0.0,
+   "denoising": 222.37400000000002,
+   "decoding": 3.048,
+   "total": 240.137
+  },
+  "chunk2.motion": {
+   "count": 13200,
+   "bit_exact": 13200,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.5394129753112793
+  },
+  "chunk2.joints": {
+   "count": 3240,
+   "bit_exact": 3240,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.677475094795227
+  },
+  "chunk2.local_rotations": {
+   "count": 9720,
+   "bit_exact": 9720,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.000000238418579
+  },
+  "chunk2.global_rotations": {
+   "count": 9720,
+   "bit_exact": 9720,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 0.9999996423721313
+  },
+  "chunk2.root_positions": {
+   "count": 120,
+   "bit_exact": 120,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 0.9551764726638794
+  },
+  "chunk2.foot_contacts": {
+   "count": 160,
+   "differing": 0
+  },
+  "chunk2.global_root_heading": {
+   "count": 80,
+   "bit_exact": 80,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 1.000876784324646
+  },
+  "chunk2.hybrid": {
+   "count": 1480,
+   "bit_exact": 1480,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "max_abs_reference": 2.0905356407165527
+  },
+  "chunk2.timings_ms": {
+   "text": 2.024,
+   "denoising": 108.99,
+   "decoding": 2.261,
+   "total": 113.753
+  }
+ },
+ "random_state_match": true
+}

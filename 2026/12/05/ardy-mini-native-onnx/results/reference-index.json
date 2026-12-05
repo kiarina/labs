@@ -1,0 +1,618 @@
+{
+ "tokenizer": [
+  {
+   "prompt": "A person waves with the right hand.",
+   "input_ids": [
+    101,
+    1037,
+    2711,
+    5975,
+    2007,
+    1996,
+    2157,
+    2192,
+    1012,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "A person jumps up and down with both arms raised.",
+   "input_ids": [
+    101,
+    1037,
+    2711,
+    14523,
+    2039,
+    1998,
+    2091,
+    2007,
+    2119,
+    2608,
+    2992,
+    1012,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "  Someone walks   forward slowly, then turns LEFT!  ",
+   "input_ids": [
+    101,
+    2619,
+    7365,
+    2830,
+    3254,
+    1010,
+    2059,
+    4332,
+    2187,
+    999,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "A person's dance: spin, clap & bow (twice).",
+   "input_ids": [
+    101,
+    1037,
+    2711,
+    1005,
+    1055,
+    3153,
+    1024,
+    6714,
+    1010,
+    28618,
+    1004,
+    6812,
+    1006,
+    3807,
+    1007,
+    1012,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "Café naïve résumé — über cool",
+   "input_ids": [
+    101,
+    7668,
+    15743,
+    13746,
+    1517,
+    19169,
+    4658,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "A person does a cartwheel 3 times; 2nd one is sloppy.",
+   "input_ids": [
+    101,
+    1037,
+    2711,
+    2515,
+    1037,
+    11122,
+    22920,
+    1017,
+    2335,
+    1025,
+    3416,
+    2028,
+    2003,
+    28810,
+    1012,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "人が手を振る",
+   "input_ids": [
+    101,
+    1756,
+    1651,
+    1858,
+    1690,
+    100,
+    1687,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "prompt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "input_ids": [
+    101,
+    100,
+    102
+   ],
+   "attention_mask": [
+    1,
+    1,
+    1
+   ],
+   "token_type_ids": [
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "chunk0.motion": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   330
+  ],
+  "sha256": "e8fa08cde0c811fa097d8367da22d874a9eb6406bdd5fcd68dce2dc02a602088"
+ },
+ "chunk0.joints": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3
+  ],
+  "sha256": "3d0830dc7c500f39fe6777d274f7a235a480ea53a49519f67662a46ba34e5f3e"
+ },
+ "chunk0.hybrid": {
+  "dtype": "float32",
+  "shape": [
+   10,
+   148
+  ],
+  "sha256": "106da599f0f42dfcdd3ee1e6be4bb52d831e307ed65983122f193132c1366d6b"
+ },
+ "chunk0.local_rotations": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3,
+   3
+  ],
+  "sha256": "6a7d7baad8c402e48c060888df92b2f72e4922666b0f294dde8271cdab88593f"
+ },
+ "chunk0.global_rotations": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3,
+   3
+  ],
+  "sha256": "3ffffccff44adbdf052f562fea53d407dbdd7ebf16ecdbd22361d2135be28a33"
+ },
+ "chunk0.root_positions": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   3
+  ],
+  "sha256": "3eb67974689a8c8f1a5f1651ce59caf7911cef6b8cfdc786c09038f441914964"
+ },
+ "chunk0.foot_contacts": {
+  "dtype": "uint8",
+  "shape": [
+   1,
+   40,
+   4
+  ],
+  "sha256": "e1dbadd789b6721b7b73ce1429d0733f0909163d7aaf56e898919c0cf563fa52"
+ },
+ "chunk0.global_root_heading": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   2
+  ],
+  "sha256": "63a1fe584c9d4848e67927737e29e6e54c7f2f262c84138c3105d4e45d85dd97"
+ },
+ "chunk1.motion": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   330
+  ],
+  "sha256": "32bf51ccf4c764b02af564a6ffff43827a723d6f29ebb823cae97a97fe95d207"
+ },
+ "chunk1.joints": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3
+  ],
+  "sha256": "eb82ed89dc7e4ac1b9d212250a3a82961cad5a1e926cf43a21a177ff28f88447"
+ },
+ "chunk1.hybrid": {
+  "dtype": "float32",
+  "shape": [
+   10,
+   148
+  ],
+  "sha256": "e8d3084bb5129b54e3bd4e4581144869abf794b655646feea0aaade188becca9"
+ },
+ "chunk1.local_rotations": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3,
+   3
+  ],
+  "sha256": "28d1a08b40f5e8afbaea2bae06f9f336d093e7b09f5f46893f173340826ca2dd"
+ },
+ "chunk1.global_rotations": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3,
+   3
+  ],
+  "sha256": "d6a4d5932b4349fc9237d91836fcc711256cd790d154876fab9172282f740f96"
+ },
+ "chunk1.root_positions": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   3
+  ],
+  "sha256": "56e31a4ad260c5e57af8b9d4687b71946d437f3f7e9924b89d967746bfb54eb1"
+ },
+ "chunk1.foot_contacts": {
+  "dtype": "uint8",
+  "shape": [
+   1,
+   40,
+   4
+  ],
+  "sha256": "e1dbadd789b6721b7b73ce1429d0733f0909163d7aaf56e898919c0cf563fa52"
+ },
+ "chunk1.global_root_heading": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   2
+  ],
+  "sha256": "7abc602abaf7b8ebcce717dd41795f9c629c2bc3ee52b2f9460ae1645a2ee967"
+ },
+ "chunk2.motion": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   330
+  ],
+  "sha256": "99c86ff29211e5cdfccee047fc4b17855bee1dc025a0edfb53a74ecd70b90d05"
+ },
+ "chunk2.joints": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3
+  ],
+  "sha256": "6039c0972524e685a83491ccf411220de2cd8b0a6d17c4ee077e5106dd0a4a0b"
+ },
+ "chunk2.hybrid": {
+  "dtype": "float32",
+  "shape": [
+   10,
+   148
+  ],
+  "sha256": "c307f8f20cfdd9763f5eefa57d1f0506e24d8ec94a2004d7e8108a6316c95080"
+ },
+ "chunk2.local_rotations": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3,
+   3
+  ],
+  "sha256": "0287b71fd5b8eb00042d932450c377751f49be097f5a5c80b669d7f4636f683b"
+ },
+ "chunk2.global_rotations": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   27,
+   3,
+   3
+  ],
+  "sha256": "ddada3ca102f0fc4cfb676a23c242f573fc0f0a36a9d2522c76398444d24966d"
+ },
+ "chunk2.root_positions": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   3
+  ],
+  "sha256": "ebb52ab4592dd47edf964771d65d02ba75d13295daf2be447e5b3abc542655d2"
+ },
+ "chunk2.foot_contacts": {
+  "dtype": "uint8",
+  "shape": [
+   1,
+   40,
+   4
+  ],
+  "sha256": "e1dbadd789b6721b7b73ce1429d0733f0909163d7aaf56e898919c0cf563fa52"
+ },
+ "chunk2.global_root_heading": {
+  "dtype": "float32",
+  "shape": [
+   1,
+   40,
+   2
+  ],
+  "sha256": "d6579387a02ab5720e460eeb4487d48e2e553aa3d8dfbbff146cbf44021776cd"
+ },
+ "chunks": [
+  {
+   "tag": "chunk0",
+   "prompt": "A person waves with the right hand.",
+   "start_frame": 0,
+   "frame_count": 40,
+   "timings_ms": {
+    "total": 144.11149999999998,
+    "text": 2.003749999999968,
+    "denoising": 137.7310000000001,
+    "decoding": 2.8155000000000427
+   }
+  },
+  {
+   "tag": "chunk1",
+   "prompt": "A person waves with the right hand.",
+   "start_frame": 40,
+   "frame_count": 40,
+   "timings_ms": {
+    "total": 257.5777089999999,
+    "text": 0,
+    "denoising": 247.09295899999984,
+    "decoding": 2.12504100000001
+   }
+  },
+  {
+   "tag": "chunk2",
+   "prompt": "A person walks forward slowly.",
+   "start_frame": 80,
+   "frame_count": 40,
+   "timings_ms": {
+    "total": 150.297458,
+    "text": 4.418374999999969,
+    "denoising": 141.13537499999984,
+    "decoding": 3.5060000000000855
+   }
+  }
+ ],
+ "continuation_random": {
+  "seed": 42,
+  "state": 1642745034
+ },
+ "runtime": {
+  "onnxruntime_node": "1.31.1",
+  "seed": 42,
+  "steps": [
+   {
+    "prompt": "A person waves with the right hand.",
+    "durationFrames": 80
+   },
+   {
+    "prompt": "A person walks forward slowly.",
+    "durationFrames": 40
+   }
+  ]
+ }
+}
