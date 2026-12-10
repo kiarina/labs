@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Fetch the pinned Irodori-TTS, and run the voice-design cases on MPS (fp32; bf16 is CUDA/XPU only upstream), with 20 steps, and on CPU. Set IRODORI_REFS='name=dir ...' to add cloning cases, IRODORI_CALL_REF=dir for the call simulation."
+#MISE description="Fetch the pinned Irodori-TTS, and run the voice-design cases on MPS (fp32; bf16 is CUDA/XPU only upstream), with 20 steps, and on CPU. Set IRODORI_REFS='name=dir ...' to add cloning cases, IRODORI_CALL_REF=dir for the call simulation and IRODORI_CALL_REF2=dir for two calls at once."
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [ -d vendor/Irodori-TTS ] || git clone https://github.com/Aratako/Irodori-TTS.git vendor/Irodori-TTS
@@ -12,4 +12,5 @@ run --device mps --precision fp32 --repeat 2 ${refs[@]+"${refs[@]}"}
 run --device mps --precision fp32 --repeat 2 --num-steps 20 --tag mps-fp32-steps20 ${refs[@]+"${refs[@]}"}
 run --device cpu --precision fp32 --repeat 2 --cases design-plain-short design-news-male
 if [ -n "${IRODORI_CALL_REF:-}" ]; then for st in 40 20; do PYTHONPATH=vendor/Irodori-TTS uv run --project vendor/Irodori-TTS --no-sync python call.py --ref-dir "$IRODORI_CALL_REF" --num-steps $st; done; PYTHONPATH=vendor/Irodori-TTS:. uv run --project vendor/Irodori-TTS --no-sync python interrupt.py --ref-dir "$IRODORI_CALL_REF"; fi
+if [ -n "${IRODORI_CALL_REF2:-}" ]; then PYTHONPATH=vendor/Irodori-TTS:. uv run --project vendor/Irodori-TTS --no-sync python two_calls.py --ref-dir "a=$IRODORI_CALL_REF" --ref-dir "b=$IRODORI_CALL_REF2"; fi
 uv run --with mlx-whisper==0.4.3 python evaluate.py

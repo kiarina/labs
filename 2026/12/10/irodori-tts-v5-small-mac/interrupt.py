@@ -41,6 +41,11 @@ LONG = "昔々、ある山のふもとに、小さな村がありました。村
 NEXT = "はい、どうしましたか？"
 
 
+# PyTorch's MPS backend is not safe to drive from two threads at once (Metal asserts "commit an already committed
+# command buffer"), so every GPU call, synchronize included, holds this lock.
+GPU = threading.Lock()
+
+
 class Cancelled(Exception):
     pass
 
@@ -76,11 +81,12 @@ def trial(runtime, refs, steps: int, mode: str, after: float, seed: int) -> dict
                 return
             state["making"] = piece
             try:
-                result = runtime.synthesize(
-                    SamplingRequest(text=piece, ref_wavs=refs, seed=seed, num_steps=steps, style_caption=STYLE),
-                    step_callback=callback,
-                )
-                sync()
+                with GPU:
+                    result = runtime.synthesize(
+                        SamplingRequest(text=piece, ref_wavs=refs, seed=seed, num_steps=steps, style_caption=STYLE),
+                        step_callback=callback,
+                    )
+                    sync()
             except Cancelled:
                 state["cancelled_at"] = time.perf_counter()
                 return
@@ -101,10 +107,11 @@ def trial(runtime, refs, steps: int, mode: str, after: float, seed: int) -> dict
     making = state["making"]
     stop.set()
     # The next reply is asked for at once; it waits for the runtime while the old span is still being made.
-    result = runtime.synthesize(
-        SamplingRequest(text=NEXT, ref_wavs=refs, seed=seed, num_steps=steps, style_caption=STYLE)
-    )
-    sync()
+    with GPU:
+        result = runtime.synthesize(
+            SamplingRequest(text=NEXT, ref_wavs=refs, seed=seed, num_steps=steps, style_caption=STYLE)
+        )
+        sync()
     first = time.perf_counter()
     worker.join()
     return {
