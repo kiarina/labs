@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="Fetch the pinned Irodori-TTS, and run the voice-design cases on MPS (fp32; bf16 is CUDA/XPU only upstream), with 20 steps, and on CPU. Set IRODORI_REFS='name=dir ...' to add cloning cases."
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+[ -d vendor/Irodori-TTS ] || git clone https://github.com/Aratako/Irodori-TTS.git vendor/Irodori-TTS
+git -C vendor/Irodori-TTS checkout -q 8761685
+uv sync --project vendor/Irodori-TTS --extra cpu
+refs=()
+for spec in ${IRODORI_REFS:-}; do refs+=(--ref-dir "$spec"); done
+run() { PYTHONPATH=vendor/Irodori-TTS uv run --project vendor/Irodori-TTS --no-sync python bench.py "$@"; }
+run --device mps --precision fp32 --repeat 2 ${refs[@]+"${refs[@]}"}
+run --device mps --precision fp32 --repeat 2 --num-steps 20 --tag mps-fp32-steps20 ${refs[@]+"${refs[@]}"}
+run --device cpu --precision fp32 --repeat 2 --cases design-plain-short design-news-male
+uv run --with mlx-whisper==0.4.3 python evaluate.py
