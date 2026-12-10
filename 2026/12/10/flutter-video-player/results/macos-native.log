@@ -1,0 +1,33 @@
+VPLAB start backend=native os=macos
+VPLAB ffprobe webm duration=12.008000 format=matroska,webm
+VPLAB ffmpeg decode hevc rc=0 ok=true
+VPLAB ffmpeg_kit ffmpeg version=ffmpeg version n8.1.2 Copyright (c) 2000-2026 the FFmpeg developers
+VPLAB audioplayers complete ms=1321
+VPLAB clip=h264_aac.mp4 init size=1280x720 duration=12000 rotation=0
+VPLAB clip=h264_aac.mp4 playing_pos=2302 error=null
+VPLAB SHOT h264_aac.mp4-a
+VPLAB clip=h264_aac.mp4 seek target=6000 pos=6000 took_ms=9
+VPLAB SHOT h264_aac.mp4-b
+VPLAB clip=h264_aac.mp4 fullscreen pos=7285
+VPLAB SHOT h264_aac.mp4-c
+VPLAB clip=hevc_aac.mp4 init size=1280x720 duration=12000 rotation=0
+VPLAB clip=hevc_aac.mp4 playing_pos=2298 error=null
+VPLAB SHOT hevc_aac.mp4-a
+VPLAB clip=hevc_aac.mp4 seek target=6000 pos=6000 took_ms=6
+VPLAB SHOT hevc_aac.mp4-b
+VPLAB clip=hevc_aac.mp4 fullscreen pos=7279
+VPLAB SHOT hevc_aac.mp4-c
+VPLAB clip=iphone_hevc.mov init size=1080x1920 duration=12000 rotation=0
+VPLAB clip=iphone_hevc.mov playing_pos=2316 error=null
+VPLAB SHOT iphone_hevc.mov-a
+VPLAB clip=iphone_hevc.mov seek target=6000 pos=6000 took_ms=5
+VPLAB SHOT iphone_hevc.mov-b
+VPLAB clip=iphone_hevc.mov fullscreen pos=7297
+VPLAB SHOT iphone_hevc.mov-c
+VPLAB init error vp9_opus.webm: PlatformException(VideoError, Failed to load video: Cannot Open: This media format is not supported.: The operation couldn’t be completed. (OSStatus error -12847.), null, null)
+VPLAB clip=vp9_opus.webm result=init_failed error=Failed to load video: Cannot Open: This media format is not supported.: The operation couldn’t be completed. (OSStatus error -12847.)
+VPLAB ffprobe webm duration=12.008000 format=matroska,webm
+VPLAB ffmpeg decode hevc rc=0 ok=true
+VPLAB ffmpeg_kit ffmpeg version=ffmpeg version n8.1.2 Copyright (c) 2000-2026 the FFmpeg developers
+VPLAB audioplayers complete ms=1136
+VPLAB DONE

@@ -1,6 +1,10 @@
 # windows
 
+<<<<<<< Updated upstream
 - 2026/12/05 [ARDY Mini text-to-motion outside the browser: native ONNX Runtime in Python and pure Dart (fonnx, and a small FFI for DirectML), bit-exact with the TypeScript engine; CPU vs CoreML on Apple silicon, CPU vs DirectML on Windows](../2026/12/05/ardy-mini-native-onnx/README.md)
+=======
+- 2026/12/10 [Playing a downloaded video file in a Flutter dialog: video_player 2.14.1 + fvp 0.40.0 on macOS, iOS, Android and Windows (mp4 H.264/HEVC, iPhone-style mov, webm VP9), size growth, and coexistence with ffmpeg_kit_flutter_new_min 3.6.7](../2026/12/10/flutter-video-player/README.md)
+>>>>>>> Stashed changes
 - 2026/11/26 [A canvas mode for a spirit's chat: gpt-6.2-sol lays out text, SVG, a VRM body, media, buttons and web views with tools; actions, timelines and spirit-written JavaScript run without the model; screens are saved and reused with new values; a body that speaks over web slides, and a touchable 3D world of shapes, panels, Blender models and several bodies that look at things and play VRMA motions, with a moving camera; and a canvas inside the chat that stays live only while it is the last thing, then ends as a card; and canvases that read and write the family's PC (the Host) by path, and nowhere else, over a WebRTC tunnel with TURN relays; the Host pushes its changes so several devices share one screen; saved screens keep pages and scripts as files the spirit edits in part](../2026/11/26/spirit-canvas/README.md)
 - 2026/10/21 [Official remote audio tap in the external-media fork: decoded remote PCM, silenced native playout, application playout with AEC on the played voice](../2026/10/21/flutter-remote-audio-tap-playout/README.md)
 - 2026/10/21 [Streaming MeanVC2 voice conversion exported to ONNX: parity with upstream PyTorch and real-time speed in Flutter on macOS, Windows, Android and iOS](../2026/10/21/meanvc2-onnx-streaming/README.md)

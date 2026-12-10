@@ -1,0 +1,34 @@
+VPLAB start backend=fvp os=ios
+VPLAB clip=h264_aac.mp4 init size=1280x720 duration=12000 rotation=0
+VPLAB clip=h264_aac.mp4 playing_pos=2262 error=null
+VPLAB SHOT h264_aac.mp4-a
+VPLAB clip=h264_aac.mp4 seek target=6000 pos=6000 took_ms=3
+VPLAB SHOT h264_aac.mp4-b
+VPLAB clip=h264_aac.mp4 fullscreen pos=7366
+VPLAB SHOT h264_aac.mp4-c
+VPLAB clip=hevc_aac.mp4 init size=1280x720 duration=12000 rotation=0
+VPLAB clip=hevc_aac.mp4 playing_pos=2266 error=null
+VPLAB SHOT hevc_aac.mp4-a
+VPLAB clip=hevc_aac.mp4 seek target=6000 pos=6000 took_ms=3
+VPLAB SHOT hevc_aac.mp4-b
+VPLAB clip=hevc_aac.mp4 fullscreen pos=7466
+VPLAB SHOT hevc_aac.mp4-c
+VPLAB clip=iphone_hevc.mov init size=1080x1920 duration=12000 rotation=0
+VPLAB clip=iphone_hevc.mov playing_pos=2266 error=null
+VPLAB SHOT iphone_hevc.mov-a
+VPLAB clip=iphone_hevc.mov seek target=6000 pos=6000 took_ms=2
+VPLAB SHOT iphone_hevc.mov-b
+VPLAB clip=iphone_hevc.mov fullscreen pos=7366
+VPLAB SHOT iphone_hevc.mov-c
+VPLAB clip=vp9_opus.webm init size=1280x720 duration=12008 rotation=0
+VPLAB clip=vp9_opus.webm playing_pos=2267 error=null
+VPLAB SHOT vp9_opus.webm-a
+VPLAB clip=vp9_opus.webm seek target=6004 pos=6004 took_ms=3
+VPLAB SHOT vp9_opus.webm-b
+VPLAB clip=vp9_opus.webm fullscreen pos=7367
+VPLAB SHOT vp9_opus.webm-c
+VPLAB ffprobe webm duration=12.008000 format=matroska,webm
+VPLAB ffmpeg decode hevc rc=0 ok=true
+VPLAB ffmpeg_kit ffmpeg version=ffmpeg version n8.1.2 Copyright (c) 2000-2026 the FFmpeg developers
+VPLAB audioplayers complete ms=1186
+VPLAB DONE

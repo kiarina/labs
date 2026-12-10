@@ -19,7 +19,11 @@ git sparse-checkout set .gitignore .mise/tasks Makefile mise.toml YYYY/MM/DD/{sl
 ## Labs
 
 - 2026/12
+<<<<<<< Updated upstream
   - [ARDY Mini text-to-motion outside the browser: native ONNX Runtime in Python and pure Dart (fonnx, and a small FFI for DirectML), bit-exact with the TypeScript engine; CPU vs CoreML on Apple silicon, CPU vs DirectML on Windows](2026/12/05/ardy-mini-native-onnx/README.md) - [motion-generation](tags/motion-generation.md), [onnx-runtime](tags/onnx-runtime.md), [onnx](tags/onnx.md), [dart](tags/dart.md), [ffi](tags/ffi.md), [directml](tags/directml.md), [coreml](tags/coreml.md), [macos](tags/macos.md), [windows](tags/windows.md), [vrm](tags/vrm.md)
+=======
+  - [Playing a downloaded video file in a Flutter dialog: video_player 2.14.1 + fvp 0.40.0 on macOS, iOS, Android and Windows (mp4 H.264/HEVC, iPhone-style mov, webm VP9), size growth, and coexistence with ffmpeg_kit_flutter_new_min 3.6.7](2026/12/10/flutter-video-player/README.md) - [flutter](tags/flutter.md), [video](tags/video.md), [video-player](tags/video-player.md), [fvp](tags/fvp.md), [ffmpeg](tags/ffmpeg.md), [media-kit](tags/media-kit.md), [macos](tags/macos.md), [ios](tags/ios.md), [android](tags/android.md), [windows](tags/windows.md)
+>>>>>>> Stashed changes
   - [Spirit-written JavaScript off the UI isolate with a time limit: flutter_js 0.8.7 (JavaScriptCore) and qjs 0.2.3 (QuickJS-ng) in a worker isolate on macOS; the engine's own limit vs Isolate.kill vs a process; cost of one-way messages](2026/12/03/flutter-js-isolate-timeout/README.md) - [flutter](tags/flutter.md), [dart](tags/dart.md), [javascript](tags/javascript.md), [flutter-js](tags/flutter-js.md), [quickjs](tags/quickjs.md), [javascriptcore](tags/javascriptcore.md), [isolate](tags/isolate.md), [ffi](tags/ffi.md), [sandbox](tags/sandbox.md), [macos](tags/macos.md)
 
 - 2026/11
