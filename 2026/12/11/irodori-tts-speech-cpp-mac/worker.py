@@ -7,6 +7,7 @@ import base64
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import dataclass, field
@@ -19,7 +20,12 @@ SPEECH = Path(os.environ.get("SPEECH_BIN", HERE / "vendor/speech.cpp/build/speec
 
 
 def footprint_gb(pid: int) -> float:
-    """phys_footprint of a process in GB (macOS; the GPU's memory is the process's on Apple silicon)."""
+    """Memory in GB: on macOS the process's phys_footprint (the GPU's memory is the process's on Apple silicon); on
+    Windows the whole NVIDIA GPU's memory in use (nvidia-smi), which includes every other program's."""
+    if sys.platform == "win32":
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True).stdout
+        return float(out.split()[0]) / 1024
     out = subprocess.run(["footprint", "-p", str(pid)], capture_output=True, text=True).stdout
     for line in out.splitlines():
         if "phys_footprint:" in line:
@@ -47,7 +53,7 @@ class Answer:
 
 class Worker:
     def __init__(self, model: str, voices: dict[str, str] | None = None, extra: list[str] | None = None):
-        args = [str(SPEECH), "worker", model]
+        args = [str(SPEECH), "worker", model]  # SPEECH_BIN: speech.exe of a release on Windows
         for name, path in (voices or {}).items():
             args += ["--add-voice", f"{name}={path}"]
         started = time.perf_counter()

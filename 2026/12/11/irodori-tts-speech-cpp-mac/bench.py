@@ -52,6 +52,7 @@ def main() -> None:
     p.add_argument("--configs", nargs="*", default=list(CONFIGS))
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--repeat", type=int, default=2)
+    p.add_argument("--label", default="", help="Prefix of the output folders (output/<label>-<config>).")
     args = p.parse_args()
     voices = dict(v.split("=", 1) for v in args.voice)
     chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
@@ -59,7 +60,7 @@ def main() -> None:
     for config in args.configs:
         model, extra = CONFIGS[config]
         worker = Worker(model, voices)
-        out_dir = HERE / "output" / config
+        out_dir = HERE / "output" / (f"{args.label}-{config}" if args.label else config)
         out_dir.mkdir(parents=True, exist_ok=True)
         cases = {} if model.endswith("-mf") else {k: dict(v, voice="none") for k, v in DESIGN.items()}
         for name in voices:

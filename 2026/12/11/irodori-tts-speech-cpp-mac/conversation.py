@@ -91,7 +91,11 @@ class Qwentts:
             except OSError:
                 time.sleep(0.5)
         wav = Path(tempfile.mkdtemp()) / "ref24k.wav"
-        subprocess.run(["afconvert", "-f", "WAVE", "-d", "LEI16@24000", "-c", "1", ref, str(wav)], check=True)
+        audio, rate = sf.read(ref, dtype="float32")
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        n = int(len(audio) * 24000 / rate)  # linear resampling to 24 kHz mono (no afconvert on Windows)
+        sf.write(wav, np.interp(np.arange(n) * rate / 24000, np.arange(len(audio)), audio), 24000, subtype="PCM_16")
         status, data = self._request("POST", "/v1/audio/voices", {"name": "v", "ref_text": ref_text,
                                                                    "wav_b64": base64.b64encode(wav.read_bytes()).decode()})
         assert status == 200, data
