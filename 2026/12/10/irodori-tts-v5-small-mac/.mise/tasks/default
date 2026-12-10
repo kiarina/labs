@@ -11,5 +11,5 @@ run() { PYTHONPATH=vendor/Irodori-TTS uv run --project vendor/Irodori-TTS --no-s
 run --device mps --precision fp32 --repeat 2 ${refs[@]+"${refs[@]}"}
 run --device mps --precision fp32 --repeat 2 --num-steps 20 --tag mps-fp32-steps20 ${refs[@]+"${refs[@]}"}
 run --device cpu --precision fp32 --repeat 2 --cases design-plain-short design-news-male
-if [ -n "${IRODORI_CALL_REF:-}" ]; then for st in 40 20; do PYTHONPATH=vendor/Irodori-TTS uv run --project vendor/Irodori-TTS --no-sync python call.py --ref-dir "$IRODORI_CALL_REF" --num-steps $st; done; fi
+if [ -n "${IRODORI_CALL_REF:-}" ]; then for st in 40 20; do PYTHONPATH=vendor/Irodori-TTS uv run --project vendor/Irodori-TTS --no-sync python call.py --ref-dir "$IRODORI_CALL_REF" --num-steps $st; done; PYTHONPATH=vendor/Irodori-TTS:. uv run --project vendor/Irodori-TTS --no-sync python interrupt.py --ref-dir "$IRODORI_CALL_REF"; fi
 uv run --with mlx-whisper==0.4.3 python evaluate.py
