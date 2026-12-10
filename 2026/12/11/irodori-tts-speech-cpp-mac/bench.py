@@ -55,7 +55,10 @@ def main() -> None:
     p.add_argument("--label", default="", help="Prefix of the output folders (output/<label>-<config>).")
     args = p.parse_args()
     voices = dict(v.split("=", 1) for v in args.voice)
-    chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
+    if platform.system() == "Darwin":
+        chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
+    else:
+        chip = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
 
     for config in args.configs:
         model, extra = CONFIGS[config]
