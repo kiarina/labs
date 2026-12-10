@@ -69,6 +69,40 @@ Whisper large-v3-turbo の書き起こしで、1 回の頼みはどれも読み�
 - v5 は 40・20 ステップとも、18 返事で読みの誤りが無かった。qwentts.cpp は「あはは」が「アハは」（2 本）、「東口」が「しがし口」（1 本）。v5-mf は「あはは」が「あはっ」（1 本）
 - 聞こえるとおりの会話: `output/conversation-tyc02/heard-<作り方>.wav`（seed 42。返事の文字が届き始めた所に短い音、待ち、声。返事の間は 1.2 秒）
 
+## Windows (Vulkan)
+
+2026-12-11。Core i9-12900K・GeForce RTX 3080 Ti 12 GB・64 GB、Windows 11。speech.cpp v0.16.0 の公式リリース `speech-0.16.0-windows-x64-vulkan.zip`（SHA-256 は `SHA256SUMS` と一致）、`irodori-tts-v5`（Q8_0）。
+qwentts.cpp は [qwen3-tts-ggml-compare](../../../10/23/qwen3-tts-ggml-compare/README.md) と同じ commit を CUDA で build。声はつくよみちゃん【02】平静・【04】悲しみの公式 WAV（Mac でも同じ声で測り直した: `output/mac-tyc-*`）。
+ssh のセッション（session 0）からでも Vulkan は GPU を見つけた（`speech devices`）。同じ PC で Spirits のアプリが 2 つ動いていたが、声は作っていなかった（GPU の使用率 0%）。
+
+| | Mac Studio M4 Max（Metal） | RTX 3080 Ti（Vulkan） |
+|---|---:|---:|
+| v5・40 ステップ（実時間に対する倍率 / 最初の音） | 0.27〜0.37 / 0.90〜1.32 秒 | 0.25〜0.42 / 0.98〜1.25 秒 |
+| v5・20 ステップ | 0.16〜0.21 / 0.47〜0.70 秒 | 0.16〜0.24 / 0.59〜0.68 秒 |
+| 読み込み | 0.9〜1.0 秒 | 2.2〜2.5 秒 |
+| 割り込みから次の返事の最初の音（20 / 40 ステップ） | 0.44〜0.47 / 0.83〜0.85 秒 | **0.21〜0.23 / 0.41〜0.51 秒** |
+| 通話の最初の音（短い返事、20 ステップ、ordinary / recorded の中央値） | 2.33 / 1.80 秒 | 2.19 / 1.66 秒 |
+| 2 本の通話（1 つの worker を共有） | 20 ステップは途切れない、40 ステップは 0.69 秒の回 | 20・40 ステップとも途切れない |
+| 6 つの返事の会話: 鳴り始めの平均（ためない）/ 途切れの最大 | 20 ステップ 1.87 秒 / 0.41 秒、40 ステップ 2.24 秒 / 0.55 秒 | 20 ステップ 1.91 秒 / **0.72 秒**、40 ステップ 2.07 秒 / **0.91 秒** |
+| 同じ会話の qwentts.cpp（1 秒ためる） | 2.52 秒 / 0 | 2.51 秒 / 0 |
+
+- 会話の途切れは Mac と同じく 4 つ目の返事（最初の区間が短い）だけ。Windows は最初の区間が早くできる（1.25 秒、Mac 1.39 秒）ぶん、次の区間の文字を待つ時間が長くなった。**ここで見た途切れを全部覆うには、20 ステップで 0.75 秒、40 ステップで 1 秒ためる**（Mac は 0.5・0.6 秒で足りた）
+- GPU のメモリは nvidia-smi の GPU 全体の値（デスクトップのアプリの約 2.6 GB を含む）。`call.py --two` の `separate` の値は 2 つの worker のそれぞれが GPU 全体を測って足したもので、二重に数えている
+
+### qwentts.cpp と同じ GPU に載せる（`coexist.py`）
+
+推論ノードが 2 つのエンジンを出すときと同じく、qwentts.cpp（CUDA）と Irodori v5（Vulkan）を同じ GPU に読み込み、6 つの返事の会話の 3 つ目の文（70 文字）を、それぞれだけで、また同時に作った（seed 42・43・44）。
+
+- GPU のメモリ（GPU 全体）: 何もしない 2.61 GB → qwentts.cpp を読み込んで 8.35 GB → Irodori も読み込んで 10.25 GB。両方が同時に作っている間の最大 10.28 GB（12 GB のうち）
+- 速さ（実時間に対する倍率）: Irodori 20 ステップ 0.12 → 同時なら 0.19、40 ステップ 0.20 → 0.33。qwentts.cpp 0.16 → 0.30（Irodori 20 ステップと同時）・0.40（40 ステップと同時）。どれも実時間より速い
+- 最初の音: Irodori 20 ステップ 0.53〜0.56 → 同時なら 0.90〜0.93 秒、qwentts.cpp 0.03〜0.05 → 0.07〜0.09 秒
+- 収まるが、残りは 1.7 GB ほど。qwentts.cpp を同時に何本も作る（アプリの Windows の `max_streams` は 4）と足りなくなるかもしれない（測っていない）
+
+### 走らせ方（Windows）
+
+`run-win.cmd` の形（lab に置いていない。`SPEECH_BIN` にリリースの `speech.exe`、`QWENTTS_*` に qwentts.cpp の `tts-server.exe` と重み）で `bench.py`・`call.py`・`interrupt.py`・`call.py --two`・`conversation.py`・`coexist.py` を走らせる。
+**`PYTHONUTF8=1` を付ける**（付けないと Windows の既定の cp932 で JSON を書く）。結果は Mac の `output/win/` へ写して読む。
+
 ## Run
 
 macOS（Apple Silicon）、CMake、Xcode のコマンドラインツール、[uv](https://docs.astral.sh/uv/)、[mise](https://mise.jdx.dev/) が要ります。
