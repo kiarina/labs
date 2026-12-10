@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+#MISE description="Build speech.cpp v0.16.0 (Metal), fetch Irodori-TTS v5 and v5-mf, and measure them. Set IRODORI_VOICE=path.voice.gguf (and IRODORI_VOICE2 for two calls)."
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+[ -d vendor/speech.cpp ] || git clone --branch v0.16.0 --recurse-submodules https://github.com/nyosegawa/speech.cpp.git vendor/speech.cpp
+cmake -S vendor/speech.cpp -B vendor/speech.cpp/build -DCMAKE_BUILD_TYPE=Release
+cmake --build vendor/speech.cpp/build --config Release -j
+vendor/speech.cpp/build/speech pull irodori-tts-v5
+vendor/speech.cpp/build/speech pull irodori-tts-v5-mf
+: "${IRODORI_VOICE:?make one with: vendor/speech.cpp/build/speech voice irodori-tts-v5 take-1.wav ... me.voice.gguf}"
+voices=(--voice "a=$IRODORI_VOICE")
+[ -n "${IRODORI_VOICE2:-}" ] && voices+=(--voice "b=$IRODORI_VOICE2")
+uv run --frozen bench.py "${voices[@]}"
+uv run --frozen call.py --voice "a=$IRODORI_VOICE"
+uv run --frozen interrupt.py --voice "a=$IRODORI_VOICE"
+[ -n "${IRODORI_VOICE2:-}" ] && uv run --frozen call.py --two "${voices[@]}" --schedules ordinary recorded --seeds 42 43
+uv run --no-project --with mlx-whisper==0.4.3 python evaluate.py
