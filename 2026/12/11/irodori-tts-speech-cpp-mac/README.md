@@ -72,7 +72,7 @@ Whisper large-v3-turbo の書き起こしで、1 回の頼みはどれも読み�
 ### 通話の鳴らし始めの決まり（`startup_policy.py`、2026-12-11）
 
 Spirits Garden の通話は、Irodori の最初の音が線（B 秒）に満たないときだけ、次の音か返事の終わりまで、長くても上限（W 秒）待ってから鳴らす（アプリの `CallSpeech` と同じ数え方）。
-`conversation.py` が残す音の届いた時刻（`results.json` の `arrivals`）に、いくつもの B・W を後から当てはめて比べた。声はつくよみちゃん【02】（48 kHz）、6 つの返事 × seed 42〜46 = 30 返事。Mac Studio M4 Max と RTX 3080 Ti（G-GEAR、ssh の session 0 で Vulkan が動いた）。
+`conversation.py` が残す音の届いた時刻（`results.json` の `arrivals`）に、いくつもの B・W を後から当てはめて比べた。声はつくよみちゃん【02】（48 kHz）、6 つの返事 × seed 42〜46 = 30 返事。Mac Studio M4 Max と RTX 3080 Ti の Windows の機（ssh の session 0 でも Vulkan が動いた）。
 
 | 作り方（20 ステップ、通話） | Mac: 鳴り始めの平均 / 途切れ | Windows: 鳴り始めの平均 / 途切れ |
 | --- | --- | --- |
