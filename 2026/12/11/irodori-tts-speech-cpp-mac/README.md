@@ -69,6 +69,25 @@ Whisper large-v3-turbo の書き起こしで、1 回の頼みはどれも読み�
 - v5 は 40・20 ステップとも、18 返事で読みの誤りが無かった。qwentts.cpp は「あはは」が「アハは」（2 本）、「東口」が「しがし口」（1 本）。v5-mf は「あはは」が「あはっ」（1 本）
 - 聞こえるとおりの会話: `output/conversation-tyc02/heard-<作り方>.wav`（seed 42。返事の文字が届き始めた所に短い音、待ち、声。返事の間は 1.2 秒）
 
+### 通話の鳴らし始めの決まり（`startup_policy.py`、2026-12-11）
+
+Spirits Garden の通話は、Irodori の最初の音が線（B 秒）に満たないときだけ、次の音か返事の終わりまで、長くても上限（W 秒）待ってから鳴らす（アプリの `CallSpeech` と同じ数え方）。
+`conversation.py` が残す音の届いた時刻（`results.json` の `arrivals`）に、いくつもの B・W を後から当てはめて比べた。声はつくよみちゃん【02】（48 kHz）、6 つの返事 × seed 42〜46 = 30 返事。Mac Studio M4 Max と RTX 3080 Ti（G-GEAR、ssh の session 0 で Vulkan が動いた）。
+
+| 作り方（20 ステップ、通話） | Mac: 鳴り始めの平均 / 途切れ | Windows: 鳴り始めの平均 / 途切れ |
+| --- | --- | --- |
+| ためない | 1.86 秒 / 5 返事（最大 0.37 秒） | 1.82 秒 / 5 返事（最大 0.34 秒） |
+| 線 2 秒・上限 0.5 秒 | 2.14 秒 / 0 | 2.10 秒 / 5 返事（最大 0.14 秒） |
+| 線 2 秒・上限 0.75 秒 | 2.26 秒 / 0 | 2.22 秒 / 0 |
+| **線 2 秒・上限 1 秒（アプリの決まり）** | **2.34 秒 / 0** | **2.30 秒 / 0** |
+| いつも 0.75 秒ためる | 2.61 秒 / 0 | 2.57 秒 / 0 |
+| 線 1.5 秒 | 1.97 秒 / 2 返事（0.04 秒） | 1.91 秒 / 5 返事（0.34 秒） |
+
+- 線は 2 秒が要る（1.5 秒では 4 つ目の返事の最初の区間を短いと見ない）。2.5 秒・3 秒は遅くなるだけ
+- 上限は Windows で 0.75 秒が要った。アプリは、測っていない遅い Mac と 40 ステップ（Windows は 1 秒で途切れなし）の分の余裕で 1 秒にした
+- 40 ステップ（`speak` の作り方）は通話に使わないが参考: 線 2 秒・上限 1 秒で Mac 2.71 秒 / 0、Windows 2.60 秒 / 0
+- 全部の組は `output/conversation-startup-mac/startup_policy.json`、Windows は `output/win/conversation-startup-win/`
+
 ## Windows (Vulkan)
 
 2026-12-11。Core i9-12900K・GeForce RTX 3080 Ti 12 GB・64 GB、Windows 11。speech.cpp v0.16.0 の公式リリース `speech-0.16.0-windows-x64-vulkan.zip`（SHA-256 は `SHA256SUMS` と一致）、`irodori-tts-v5`（Q8_0）。

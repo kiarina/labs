@@ -193,6 +193,7 @@ def main() -> None:
     p.add_argument("--configs", nargs="*", default=list(CONFIGS))
     p.add_argument("--seeds", type=int, nargs="*", default=[42, 43, 44])
     p.add_argument("--label", default="tyc02")
+    p.add_argument("--replies", type=int, nargs="*", help="Only these replies (their index), for a quick run.")
     args = p.parse_args()
     out_dir = HERE / "output" / f"conversation-{args.label}"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -203,12 +204,18 @@ def main() -> None:
         for seed in args.seeds:
             call = []
             for i, text in enumerate(REPLIES):
+                if args.replies and i not in args.replies:
+                    continue
                 start, arrivals = speak(engine, text, seed)
                 play, gaps, audio, voice = heard(start, arrivals, engine.rate, hold)
                 sf.write(out_dir / f"{config}-s{seed}-r{i}.wav", voice, engine.rate, subtype="PCM_16")
                 row = {"config": config, "seed": seed, "reply": i, "chars": len(text),
                        "first_audio_s": round(arrivals[0][0] - start, 3), "voice_starts_s": round(play, 3),
-                       "gaps_s": round(gaps, 3), "audio_s": round(len(voice) / engine.rate, 2)}
+                       "gaps_s": round(gaps, 3), "audio_s": round(len(voice) / engine.rate, 2),
+                       # Each piece of audio as it came (seconds from the first character, samples): what
+                       # startup_policy.py plays again under other ways of starting the voice.
+                       "rate": engine.rate,
+                       "arrivals": [[round(at - start, 4), len(pcm)] for at, pcm in arrivals]}
                 rows.append(row)
                 print(json.dumps(row, ensure_ascii=False), flush=True)
                 call += [beep(), audio, np.zeros(int(1.2 * OUT_RATE), np.float32)]
