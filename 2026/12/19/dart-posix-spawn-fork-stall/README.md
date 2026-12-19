@@ -9,6 +9,11 @@
 
 この lab は、`fork` の代わりに `posix_spawn(2)` を dart:ffi から呼べば止まらないかを確かめます。
 
+> **Dart 3.14.0 から、dart:io 自身が macOS で `posix_spawn` を使います**（dart-lang/sdk 0171629a54「[vm, io] Use posix_spawn on Mac.」、理由の筆頭は fork のオーバーヘッド。CHANGELOG の 3.14.0 の dart:io）。
+> この lab は Dart 3.13.2 で測っていて、上の 2 つは 3.13 までの話です。3.14 以降は SDK を上げれば `Process.run` のままで済むはずです（この lab では 3.14 を測っていません）。
+> 同じ変更で、dart:io は自分が起こしていない子を回収しなくなりました。下の 3. の手当て（sh を挟む）は 3.13 までのためのものです。
+> また、実行ファイルの検索に子ではなく親の `PATH` を使うようになったので、実行ファイルは絶対パスで渡すのが安全です。
+
 ## Purpose
 
 1. dart:ffi から `posix_spawn` で子プロセスを起こし、標準出力と終了コードを受け取れるか
