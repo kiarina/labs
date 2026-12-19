@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Analyze the lab"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+dart pub get >/dev/null
+dart analyze bin

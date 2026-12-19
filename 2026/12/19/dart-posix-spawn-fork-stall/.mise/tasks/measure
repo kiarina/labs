@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Run the three sizes and write results/*.json (about 10 GB of memory at the largest)"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+dart pub get >/dev/null
+dart run bin/lab.dart --regions 0 --runs 20 --out results/baseline.json
+dart run bin/lab.dart --regions 10000 --region-kb 1024 --runs 20 --out results/regions-10000x1mb.json
+dart run bin/lab.dart --regions 120000 --region-kb 32 --runs 20 --out results/regions-120000x32kb.json

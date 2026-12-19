@@ -1,5 +1,6 @@
 # flutter
 
+- 2026/12/19 [Starting a child process from a large Dart process on macOS without stopping the UI: dart:io Process.run (fork) vs posix_spawn through dart:ffi; fork's malloc lock, and dart:io reaping other children](../2026/12/19/dart-posix-spawn-fork-stall/README.md)
 - 2026/12/10 [Playing a downloaded video file in a Flutter dialog: video_player 2.14.1 + fvp 0.40.0 on macOS, iOS, Android and Windows (mp4 H.264/HEVC, iPhone-style mov, webm VP9), size growth, and coexistence with ffmpeg_kit_flutter_new_min 3.6.7](../2026/12/10/flutter-video-player/README.md)
 - 2026/12/03 [Spirit-written JavaScript off the UI isolate with a time limit: flutter_js 0.8.7 (JavaScriptCore) and qjs 0.2.3 (QuickJS-ng) in a worker isolate on macOS; the engine's own limit vs Isolate.kill vs a process; cost of one-way messages](../2026/12/03/flutter-js-isolate-timeout/README.md)
 - 2026/11/26 [An LLM agent moves a VRM body with ARDY Mini text-to-motion in a Flutter app](../2026/11/26/ardy-vrm-agent/README.md)
