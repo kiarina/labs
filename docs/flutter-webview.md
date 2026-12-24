@@ -92,6 +92,9 @@ Android は `AndroidWebViewController.webViewIdentifier` を、アプリの Kotl
 - ループバックの HTTP を読ませるには、iOS は `Info.plist` の `NSAppTransportSecurity` に `NSAllowsLocalNetworking`、Android は `INTERNET` の許可と `android:usesCleartextTraffic="true"` が要る
 - Android WebView も、既定では利用者の操作なしの再生を止める。`AndroidWebViewController.setMediaPlaybackRequiresUserGesture(false)`
 - `runJavaScriptReturningResult` の文字列は、Android ではもう一段 JSON の引用符で包まれて返る（WKWebView は包まない）
+- **iOS では、続けて押した 2 回目のタップがページに届かない**（1 回目と 3 回目は届く）。`webview_flutter_wkwebview` の `WebKitWebViewWidgetCreationParams` に
+  `uiKitGestureBlockingPolicy: UiKitViewGestureBlockingPolicy.doNotBlockGesture` を渡すと、全部届く。既定・`waitUntilTouchesEnded`・`EagerGestureRecognizer` では届かなかった。
+  渡した後も、上に重ねたボタン・ダイアログの外・`Drawer`・引くつまみを押したタップは、ページに届かなかった（iPad Air 4、iPadOS 27.2.1、Flutter 3.50.3、`webview_flutter_wkwebview` 3.27.2。2026-12-24）
 - iOS の WebKit では、JS の `label.click()` で中のチェックボックスが切り替わらなかった（`input.click()` と実際のタップは切り替わる）
 - 撮影: iOS は macOS と同じ Swift を AppDelegate（`FlutterImplicitEngineDelegate` の `didInitializeImplicitFlutterEngine` で、`pluginRegistry.registrar(forPlugin:)` から MethodChannel を作る）に置けば動いた。外部 API は `webView(forIdentifier:withPluginRegistrar:)`
 
